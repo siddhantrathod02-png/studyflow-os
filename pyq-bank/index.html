@@ -146,6 +146,7 @@ async function syncPyqToCloud(progressObj) {
     // save to localStorage, and re-render the questions/stats
   }
 });
+  
 // Compact Pipe-Delimited Dataset (1,163 Questions across Chapters 1-14)
 // Format per row: [id, chapterIndex, num, exam, q, statementsString, opt1, opt2, opt3, opt4, ans]
 const SUBJECT_NAME = "Maharashtra History";
@@ -1431,6 +1432,7 @@ function onFilterChange() {
   }
   applyFilters(true);
 }
+  window.onFilterChange = onFilterChange;
 
 function applyFilters(resetPage = true) {
   const subj = document.getElementById('filter-subject').value;
