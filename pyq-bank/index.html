@@ -52,6 +52,7 @@ tailwind.config = {
         <span class="text-slate-500">Acc: <strong id="stat-acc" class="font-mono">0%</strong></span>
       </div>
       <div class="flex items-center gap-2">
+        <span id="cloud-status" class="text-[11px] text-slate-400 font-medium">Local only</span>
         <span id="toast-msg" class="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium hidden"></span>
         <button onclick="openResetModal()" class="text-rose-600 dark:text-rose-400 hover:underline font-medium">Reset</button>
       </div>
@@ -1319,6 +1320,7 @@ function loadUserState() {
 function saveUserState() {
   try {
     localStorage.setItem(storageKey(currentUser), JSON.stringify(userState));
+    if (window.__pyqCloudPush) window.__pyqCloudPush();
   } catch (e) {}
 }
 
@@ -1327,6 +1329,7 @@ function switchUser(user) {
   localStorage.setItem('mpsc_active_user', user);
   loadUserState();
   updateUserButtons();
+  if (window.__pyqCloudPullOrPush) window.__pyqCloudPullOrPush();
   updateStats();
   applyFilters(false);
   showToast(`Switched to ${user}`);
@@ -1721,6 +1724,202 @@ window.addEventListener('DOMContentLoaded', () => {
   updateStats();
   applyFilters(true);
 });
+</script>
+<script>
+// Auto-load optional subject JSON files when hosted in pyq-bank/ (gracefully skips missing files)
+(async function autoLoadSubjectBanks() {
+  const extraFiles = ["mh_geography.json", "polity.json", "economics.json"];
+  const existingIds = new Set(BANK.map(q => q.id));
+  let added = 0;
+
+  for (const file of extraFiles) {
+    try {
+      const res = await fetch(`./${file}`, { cache: "no-store" });
+      if (!res.ok) continue;
+      const arr = await res.json();
+      const list = Array.isArray(arr) ? arr : (arr.questions || []);
+      const defaultSubj = file.replace(/\.json$/i, "").replace(/[_-]+/g, " ");
+      for (const item of list) {
+        if (item && item.id && !existingIds.has(item.id)) {
+          existingIds.add(item.id);
+          BANK.push({
+            id: item.id,
+            subject: item.subject || defaultSubj,
+            chapter: item.chapter || "General",
+            num: item.num || 0,
+            exam: item.exam || "",
+            q: item.q || "",
+            statements: Array.isArray(item.statements) ? item.statements : [],
+            options: item.options || {},
+            ans: item.ans || "*"
+          });
+          added++;
+        }
+      }
+    } catch (_) {}
+  }
+
+  if (added > 0) {
+    rebuildDropdowns();
+    updateStats();
+    applyFilters(false);
+  }
+})();
+</script>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import { getAuth, onAuthStateChanged, signInWithPopup, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDE-iAfrqFsOJMdEYpFsP2M0wdoACq9GOA",
+    authDomain: "studyflow-e9fa2.firebaseapp.com",
+    projectId: "studyflow-e9fa2",
+    storageBucket: "studyflow-e9fa2.firebasestorage.app",
+    messagingSenderId: "482314535723",
+    appId: "1:482314535723:web:51a6f68aff5b598d71fb6e"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const auth = getAuth(app);
+  const statusEl = document.getElementById("cloud-status");
+
+  const PROFILES = ["siddhant", "sayali"];
+  let userDocRef = null;
+  let cloudCache = { siddhant: null, sayali: null };
+  let isApplyingCloud = false;
+
+  function setCloudStatus(text, colorCls = "text-slate-400", clickable = false) {
+    if (!statusEl) return;
+    statusEl.textContent = text;
+    statusEl.className = `text-[11px] font-medium ${colorCls} ${clickable ? "underline cursor-pointer" : ""}`;
+    statusEl.onclick = clickable ? () => {
+      signInWithPopup(auth, new GoogleAuthProvider()).catch(err => {
+        console.error("Google sign-in error:", err);
+        if (typeof showToast === "function") showToast("Sign-in blocked or cancelled");
+      });
+    } : null;
+  }
+
+  function emptyState() {
+    return { answers: {}, eliminated: {}, bookmarks: [] };
+  }
+
+  function readLocalProfile(profKey) {
+    try {
+      const raw = localStorage.getItem(`mpsc_pyq_bank_v1_${profKey}`);
+      const parsed = raw ? JSON.parse(raw) : emptyState();
+      return {
+        answers: parsed.answers || {},
+        eliminated: parsed.eliminated || {},
+        bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : []
+      };
+    } catch (_) {
+      return emptyState();
+    }
+  }
+
+  function writeLocalProfile(profKey, data) {
+    localStorage.setItem(`mpsc_pyq_bank_v1_${profKey}`, JSON.stringify({
+      answers: data.answers || {},
+      eliminated: data.eliminated || {},
+      bookmarks: [...new Set(data.bookmarks || [])]
+    }));
+  }
+
+  function mergeProfiles(primary, secondary) {
+    const a = primary || emptyState();
+    const b = secondary || emptyState();
+    return {
+      answers: { ...(b.answers || {}), ...(a.answers || {}) },
+      eliminated: { ...(b.eliminated || {}), ...(a.eliminated || {}) },
+      bookmarks: [...new Set([...(b.bookmarks || []), ...(a.bookmarks || [])])]
+    };
+  }
+
+  function refreshActiveViewFromStorage() {
+    if (typeof loadUserState === "function") loadUserState();
+    if (typeof updateStats === "function") updateStats();
+    if (typeof applyFilters === "function") applyFilters(false);
+  }
+
+  async function pushAllProfilesToCloud() {
+    if (!userDocRef || isApplyingCloud) return;
+    const payload = {
+      siddhant: readLocalProfile("siddhant"),
+      sayali: readLocalProfile("sayali"),
+      updatedAt: new Date().toISOString()
+    };
+    try {
+      setCloudStatus("Syncing...", "text-sky-500");
+      await setDoc(userDocRef, { pyqProgress: payload }, { merge: true });
+      cloudCache = { siddhant: payload.siddhant, sayali: payload.sayali };
+      setCloudStatus("Cloud synced", "text-emerald-600 dark:text-emerald-400");
+    } catch (err) {
+      console.error("PYQ Firestore write error:", err);
+      setCloudStatus("Sync error (check console)", "text-rose-500");
+    }
+  }
+
+  window.__pyqCloudPush = pushAllProfilesToCloud;
+  window.__pyqCloudPullOrPush = () => {
+    if (!userDocRef) return;
+    const activeKey = (typeof currentUser === "string" ? currentUser : "Siddhant").toLowerCase();
+    const merged = mergeProfiles(readLocalProfile(activeKey), cloudCache[activeKey]);
+    isApplyingCloud = true;
+    writeLocalProfile(activeKey, merged);
+    refreshActiveViewFromStorage();
+    isApplyingCloud = false;
+    pushAllProfilesToCloud();
+  };
+
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      userDocRef = null;
+      setCloudStatus("Sign in to sync", "text-amber-600 dark:text-amber-400", true);
+      return;
+    }
+    userDocRef = doc(db, "users", user.uid);
+    setCloudStatus("Loading cloud...", "text-sky-500");
+
+    try {
+      const snap = await getDoc(userDocRef);
+      const remote = (snap.exists() && snap.data().pyqProgress) ? snap.data().pyqProgress : {};
+
+      isApplyingCloud = true;
+      for (const profKey of PROFILES) {
+        const merged = mergeProfiles(readLocalProfile(profKey), remote[profKey]);
+        writeLocalProfile(profKey, merged);
+        cloudCache[profKey] = merged;
+      }
+      refreshActiveViewFromStorage();
+      isApplyingCloud = false;
+
+      await pushAllProfilesToCloud();
+
+      onSnapshot(userDocRef, (docSnap) => {
+        if (!docSnap.exists() || !docSnap.data().pyqProgress) return;
+        const latest = docSnap.data().pyqProgress;
+        isApplyingCloud = true;
+        for (const profKey of PROFILES) {
+          if (latest[profKey]) {
+            const merged = mergeProfiles(latest[profKey], readLocalProfile(profKey));
+            writeLocalProfile(profKey, merged);
+            cloudCache[profKey] = merged;
+          }
+        }
+        refreshActiveViewFromStorage();
+        isApplyingCloud = false;
+        setCloudStatus("Cloud synced", "text-emerald-600 dark:text-emerald-400");
+      });
+    } catch (err) {
+      isApplyingCloud = false;
+      console.error("PYQ Firestore sync error:", err);
+      setCloudStatus("Cloud error", "text-rose-500");
+    }
+  });
 </script>
 </body>
 </html>
