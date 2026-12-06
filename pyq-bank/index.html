@@ -115,28 +115,6 @@ tailwind.config = {
 </div>
 
 <script>
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
-const auth = getAuth(app);
-  let pyqUserDoc = null;
-
-async function syncPyqToCloud(progressObj) {
-  if (!pyqUserDoc) return;
-  await setDoc(pyqUserDoc, { pyqProgress: progressObj }, { merge: true });
-}
-  onAuthStateChanged(auth, async (user) => {
-  if (!user) return;
-  pyqUserDoc = doc(db, "users", user.uid);
-  const snap = await getDoc(pyqUserDoc);
-  if (snap.exists() && snap.data().pyqProgress) {
-    // Merge cloud progress (siddhant & sayali) with local progress,
-    // save to localStorage, and re-render the questions/stats
-  }
-});
-  window.switchUser = switchUser;
-window.answerQuestion = answerQuestion;
-window.exportProgress = exportProgress;
-  
 // Compact Pipe-Delimited Dataset (1,163 Questions across Chapters 1-14)
 // Format per row: [id, chapterIndex, num, exam, q, statementsString, opt1, opt2, opt3, opt4, ans]
 const SUBJECT_NAME = "Maharashtra History";
@@ -1422,7 +1400,6 @@ function onFilterChange() {
   }
   applyFilters(true);
 }
-  window.onFilterChange = onFilterChange;
 
 function applyFilters(resetPage = true) {
   const subj = document.getElementById('filter-subject').value;
@@ -1744,20 +1721,6 @@ window.addEventListener('DOMContentLoaded', () => {
   updateStats();
   applyFilters(true);
 });
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyDE-iAfrqFsOJMdEYpFsP2M0wdoACq9GOA",
-  authDomain: "studyflow-e9fa2.firebaseapp.com",
-  projectId: "studyflow-e9fa2",
-  storageBucket: "studyflow-e9fa2.firebasestorage.app",
-  messagingSenderId: "482314535723",
-  appId: "1:482314535723:web:51a6f68aff5b598d71fb6e"
-};
-  
 </script>
 </body>
 </html>
