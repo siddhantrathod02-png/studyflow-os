@@ -114,20 +114,7 @@ tailwind.config = {
   </div>
 </div>
 
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyDE-iAfrqFsOJMdEYpFsP2M0wdoACq9GOA",
-  authDomain: "studyflow-e9fa2.firebaseapp.com",
-  projectId: "studyflow-e9fa2",
-  storageBucket: "studyflow-e9fa2.firebasestorage.app",
-  messagingSenderId: "482314535723",
-  appId: "1:482314535723:web:51a6f68aff5b598d71fb6e"
-};
-
+<script>
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
@@ -146,6 +133,9 @@ async function syncPyqToCloud(progressObj) {
     // save to localStorage, and re-render the questions/stats
   }
 });
+  window.switchUser = switchUser;
+window.answerQuestion = answerQuestion;
+window.exportProgress = exportProgress;
   
 // Compact Pipe-Delimited Dataset (1,163 Questions across Chapters 1-14)
 // Format per row: [id, chapterIndex, num, exam, q, statementsString, opt1, opt2, opt3, opt4, ans]
@@ -1754,6 +1744,20 @@ window.addEventListener('DOMContentLoaded', () => {
   updateStats();
   applyFilters(true);
 });
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDE-iAfrqFsOJMdEYpFsP2M0wdoACq9GOA",
+  authDomain: "studyflow-e9fa2.firebaseapp.com",
+  projectId: "studyflow-e9fa2",
+  storageBucket: "studyflow-e9fa2.firebasestorage.app",
+  messagingSenderId: "482314535723",
+  appId: "1:482314535723:web:51a6f68aff5b598d71fb6e"
+};
+  
 </script>
 </body>
 </html>
