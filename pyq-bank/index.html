@@ -3,121 +3,452 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MPSC PYQ Bank — Maharashtra History (1,163 Qs)</title>
+<title>StudyFlow PYQ Library — Multi-Exam Practice & Analytics</title>
 <script src="https://cdn.tailwindcss.com"></script>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
 <script>
 tailwind.config = {
   darkMode: 'class',
-  theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } }
+  theme: {
+    extend: {
+      fontFamily: {
+        sans: ['Inter', 'sans-serif'],
+        mono: ['JetBrains Mono', 'monospace']
+      }
+    }
+  }
 };
 </script>
 <style>
   body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
   .elim { text-decoration: line-through; opacity: 0.45; }
+  .glass-nav { backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  input[type="range"].rank-slider {
+    -webkit-appearance: none; appearance: none; height: 6px; border-radius: 999px;
+    background: linear-gradient(90deg, #0ea5e9 var(--pct, 50%), rgba(148,163,184,0.3) var(--pct, 50%));
+  }
+  input[type="range"].rank-slider::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%;
+    background: #ffffff; border: 3px solid #0284c7; box-shadow: 0 2px 6px rgba(0,0,0,0.25); cursor: pointer;
+  }
 </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen pb-16 transition-colors">
 
-<!-- Sticky Compact Header -->
-<header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
-  <div class="max-w-4xl mx-auto px-3 py-2.5 sm:px-5">
+<!-- Sticky Top Navigation Bar -->
+<header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 glass-nav border-b border-slate-200 dark:border-slate-800">
+  <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5">
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2">
-        <span class="font-bold text-sm sm:text-base tracking-tight text-sky-600 dark:text-sky-400">MPSC PYQ Bank</span>
-        <span id="total-badge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">1,163 Qs</span>
+      <!-- Brand + Main View Tabs -->
+      <div class="flex items-center gap-3 flex-wrap">
+        <div class="flex items-center gap-2">
+          <div class="w-7 h-7 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white font-extrabold text-xs flex items-center justify-center shadow-sm">SF</div>
+          <span class="font-bold text-sm sm:text-base tracking-tight">StudyFlow <span class="text-sky-600 dark:text-sky-400">PYQ</span></span>
+          <span id="total-badge" class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">1,163 Qs</span>
+        </div>
+
+        <nav class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800/90 p-0.5 border border-slate-200 dark:border-slate-700/80 text-xs">
+          <button id="tab-library" onclick="switchView('library')" class="px-2.5 sm:px-3 py-1 rounded-lg font-semibold transition">Library</button>
+          <button id="tab-practice" onclick="switchView('practice')" class="px-2.5 sm:px-3 py-1 rounded-lg font-semibold transition">Practice</button>
+          <button id="tab-analytics" onclick="switchView('analytics')" class="px-2.5 sm:px-3 py-1 rounded-lg font-semibold transition">Analytics</button>
+        </nav>
       </div>
 
-      <!-- Learner Switcher + Actions -->
+      <!-- Profile Switcher + JSON / Cloud Controls -->
       <div class="flex items-center gap-1.5 flex-wrap">
         <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700 text-xs">
           <button id="user-siddhant" onclick="switchUser('Siddhant')" class="px-2.5 py-1 rounded-lg font-medium transition">Siddhant</button>
           <button id="user-sayali" onclick="switchUser('Sayali')" class="px-2.5 py-1 rounded-lg font-medium transition">Sayali</button>
         </div>
 
-        <button onclick="exportProgress()" title="Download progress JSON to share" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700">Export</button>
+        <button onclick="openUploadModal()" title="Upload PYQ JSON into any Exam & Subject" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white shadow-sm transition">+ Upload PYQs</button>
+        <button onclick="exportProgress()" title="Export progress JSON" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700">Export</button>
         <button onclick="document.getElementById('import-progress-file').click()" title="Import progress JSON" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700">Import</button>
-        <button onclick="document.getElementById('import-bank-file').click()" title="Append future Subject JSON array" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/60 dark:hover:bg-sky-900/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">+ JSON</button>
         <button onclick="toggleTheme()" title="Toggle Light/Dark Theme" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">◐</button>
       </div>
     </div>
 
-    <!-- Live Score & Stats Strip -->
+    <!-- Live KPI Strip -->
     <div class="mt-2 pt-2 border-t border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
-      <div class="flex items-center gap-3 flex-wrap">
-        <span>Score: <strong id="stat-score" class="font-mono text-sky-600 dark:text-sky-400">0.00</strong></span>
-        <span>Attempted: <strong id="stat-att" class="font-mono">0</strong></span>
+      <div class="flex items-center gap-3 sm:gap-4 flex-wrap">
+        <span id="stat-scope-pill" class="px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300 font-semibold text-[11px] max-w-[190px] truncate">All Chapters</span>
+        <span>Solved: <strong id="stat-att" class="font-mono text-sky-600 dark:text-sky-400">0</strong><span id="stat-total-sub" class="text-slate-400 font-mono">/1163</span></span>
         <span class="text-emerald-600 dark:text-emerald-400">Right: <strong id="stat-ok" class="font-mono">0</strong></span>
         <span class="text-rose-600 dark:text-rose-400">Wrong: <strong id="stat-bad" class="font-mono">0</strong></span>
-        <span class="text-slate-500">Acc: <strong id="stat-acc" class="font-mono">0%</strong></span>
+        <span>Acc: <strong id="stat-acc" class="font-mono">0%</strong></span>
+        <span class="hidden md:inline text-slate-400">|</span>
+        <span class="hidden md:inline">Completion: <strong id="stat-comp" class="font-mono text-indigo-600 dark:text-indigo-400">0.0%</strong></span>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2.5">
         <span id="cloud-status" class="text-[11px] text-slate-400 font-medium">Local only</span>
         <span id="toast-msg" class="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium hidden"></span>
-        <button onclick="openResetModal()" class="text-rose-600 dark:text-rose-400 hover:underline font-medium">Reset</button>
+        <button onclick="openResetModal('CHAPTER')" class="text-rose-600 dark:text-rose-400 hover:underline font-medium">Reset Manager</button>
       </div>
     </div>
   </div>
 </header>
 
-<!-- Hidden File Inputs -->
 <input type="file" id="import-progress-file" accept=".json" class="hidden" onchange="importProgress(event)">
-<input type="file" id="import-bank-file" accept=".json" multiple class="hidden" onchange="importExternalBank(event)">
 
-<!-- Filters Bar -->
-<section class="max-w-4xl mx-auto px-3 sm:px-5 pt-3">
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-    <select id="filter-subject" onchange="onFilterChange('subject')" class="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-sky-500"></select>
-    <select id="filter-chapter" onchange="onFilterChange('chapter')" class="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-sky-500"></select>
-    <select id="filter-exam" onchange="onFilterChange()" class="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-sky-500">
-      <option value="ALL">All Exams</option>
-      <option value="STATE">State Service / Rajyaseva</option>
-      <option value="COMBINE">Combine / Group B &amp; C / Clerk</option>
-      <option value="PSISTIASO">PSI / STI / ASO</option>
-      <option value="OTHER">Forest / Agri / Tech / Other</option>
-    </select>
-    <select id="filter-status" onchange="onFilterChange()" class="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-sky-500">
-      <option value="ALL">All Status</option>
-      <option value="UNATTEMPTED">Unattempted Only</option>
-      <option value="WRONG">Wrong / Retry Queue</option>
-      <option value="BOOKMARKED">Bookmarked / Flagged</option>
-      <option value="CANCELLED">Cancelled (*) Only</option>
-    </select>
+<!-- ===================================================================== -->
+<!-- VIEW 1: EXAM -> SUBJECT -> CHAPTER LIBRARY DASHBOARD                  -->
+<!-- ===================================================================== -->
+<section id="view-library" class="max-w-6xl mx-auto px-3 sm:px-6 pt-4 space-y-4">
+  <!-- Exam Series Selector Pills (MPSC, UPSC ESE, UPSC CSE, SSC, RRB, etc.) -->
+  <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div>
+        <h1 class="text-sm sm:text-base font-bold">Exam PYQ Library</h1>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Select an exam category, inspect subject completion bars, practice any chapter, or reset individual chapter progress.</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="jumpToSavedBookmarks()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70">★ Saved (<span id="lib-bm-count">0</span>)</button>
+        <button onclick="jumpToWrongQueue()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/70">↺ Retry Wrong (<span id="lib-wrong-count">0</span>)</button>
+      </div>
+    </div>
+    <div id="exam-category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
   </div>
 
-  <div class="mt-2 flex items-center gap-2">
-    <input id="filter-search" type="search" oninput="onFilterChange()" placeholder="Search keyword, reformer, year, or Q#..." class="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-sky-500">
-    <span id="match-count" class="text-xs text-slate-500 whitespace-nowrap font-mono">1163 Qs</span>
+  <!-- Resume Banner if user has solved questions -->
+  <div id="resume-card" class="hidden bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/40 dark:to-orange-950/30 border border-amber-200/80 dark:border-amber-800/60 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-200/80 dark:bg-amber-900 text-amber-900 dark:text-amber-200">Continue Where You Left Off</span>
+      <span id="resume-label" class="text-xs font-semibold"></span>
+    </div>
+    <button onclick="resumeLastContext()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 text-white transition">Resume Practice →</button>
+  </div>
+
+  <!-- Subject Cards Grid -->
+  <div>
+    <div class="flex items-center justify-between mb-2">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Subjects in <span id="lib-active-exam-title" class="text-sky-600 dark:text-sky-400">All Exams</span></h2>
+      <span id="lib-subject-summary" class="text-xs font-mono text-slate-500"></span>
+    </div>
+    <div id="subject-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+  </div>
+
+  <!-- Chapter Breakdown Table with Progress Bar + Practice + Chapter Reset -->
+  <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+    <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h3 class="text-sm font-bold">Chapter-Wise Progress &amp; Reset Control — <span id="lib-chapter-subj-title" class="text-sky-600 dark:text-sky-400">All Subjects</span></h3>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Click <strong>Solve</strong> to practice a chapter, or <strong>Reset</strong> to clear only that chapter's attempts for a fresh re-attempt.</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-reset-subject-scope" onclick="openSubjectResetPrompt()" class="hidden px-3 py-1.5 rounded-xl text-xs font-medium bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800">Reset Entire Subject</button>
+        <button onclick="startScopedPractice(libExam, libSubject, 'ALL')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white">Practice All Filtered →</button>
+      </div>
+    </div>
+    <div id="chapter-progress-list" class="divide-y divide-slate-200/80 dark:divide-slate-800"></div>
   </div>
 </section>
 
-<!-- Main Question List -->
-<main class="max-w-4xl mx-auto px-3 sm:px-5 pt-3">
-  <div id="q-list" class="space-y-3"></div>
+<!-- ===================================================================== -->
+<!-- VIEW 2: PRACTICE ARENA (FILTERED MCQ SOLVER + TIMED MOCK OPTION)      -->
+<!-- ===================================================================== -->
+<section id="view-practice" class="hidden max-w-6xl mx-auto px-3 sm:px-6 pt-3">
+  <!-- Cascading Filters: Exam -> Subject -> Chapter -> Sub-Exam -> Status -->
+  <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 shadow-sm">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+      <select id="filter-exam-cat" onchange="onFilterChange('examCat')" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-sky-500 font-medium"></select>
+      <select id="filter-subject" onchange="onFilterChange('subject')" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-sky-500 font-medium"></select>
+      <select id="filter-chapter" onchange="onFilterChange('chapter')" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-sky-500"></select>
+      <select id="filter-exam" onchange="onFilterChange('subexam')" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-sky-500">
+        <option value="ALL">All Papers / Shifts</option>
+        <option value="STATE">State Service / Rajyaseva</option>
+        <option value="COMBINE">Combine / Group B &amp; C / Clerk</option>
+        <option value="PSISTIASO">PSI / STI / ASO</option>
+        <option value="OTHER">Forest / Agri / Tech / Other</option>
+      </select>
+      <select id="filter-status" onchange="onFilterChange('status')" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-sky-500">
+        <option value="ALL">All Status</option>
+        <option value="UNATTEMPTED">Unattempted Only</option>
+        <option value="WRONG">Wrong / Retry Queue</option>
+        <option value="BOOKMARKED">Bookmarked (★)</option>
+        <option value="CANCELLED">Cancelled (*) Only</option>
+      </select>
+    </div>
 
-  <!-- Pagination Controls -->
-  <div id="pagination-bar" class="mt-5 flex items-center justify-between gap-2 text-xs">
-    <button id="btn-prev" onclick="changePage(-1)" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 disabled:opacity-40 font-medium">← Prev 25</button>
-    <span id="page-info" class="font-mono text-slate-500">Page 1 of 47</span>
-    <button id="btn-next" onclick="changePage(1)" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 disabled:opacity-40 font-medium">Next 25 →</button>
+    <div class="mt-2 flex flex-wrap items-center gap-2">
+      <input id="filter-search" type="search" oninput="onFilterChange('search')" placeholder="Search keyword, year, article, or Q#..." class="flex-1 min-w-[200px] px-3 py-1.5 rounded-xl text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-sky-500">
+      <button id="btn-reset-active-chapter" onclick="resetCurrentPracticeChapter()" class="hidden px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800">↺ Reset This Chapter</button>
+      <button onclick="switchView('analytics')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">📊 View Analysis</button>
+      <span id="match-count" class="text-xs text-slate-500 whitespace-nowrap font-mono px-1">1163 Qs</span>
+    </div>
+
+    <!-- Active Chapter Progress Bar inside Practice View -->
+    <div id="practice-chapter-banner" class="hidden mt-2.5 pt-2.5 border-t border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div class="flex-1 min-w-[220px]">
+        <div class="flex justify-between text-[11px] mb-1">
+          <span id="pcb-title" class="font-semibold text-slate-700 dark:text-slate-200 truncate"></span>
+          <span id="pcb-stats" class="font-mono text-slate-500"></span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex">
+          <div id="pcb-bar-ok" class="bg-emerald-500 h-full transition-all" style="width:0%"></div>
+          <div id="pcb-bar-bad" class="bg-rose-500 h-full transition-all" style="width:0%"></div>
+        </div>
+      </div>
+    </div>
   </div>
-</main>
 
-<!-- Reset Confirmation Modal -->
+  <!-- Question Feed + Quick Question Palette Sidebar -->
+  <div class="mt-3 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+    <div class="lg:col-span-9">
+      <div id="q-list" class="space-y-3"></div>
+      <div id="pagination-bar" class="mt-5 flex items-center justify-between gap-2 text-xs">
+        <button id="btn-prev" onclick="changePage(-1)" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 disabled:opacity-40 font-medium">← Prev 25</button>
+        <span id="page-info" class="font-mono text-slate-500">Page 1 of 47</span>
+        <button id="btn-next" onclick="changePage(1)" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 disabled:opacity-40 font-medium">Next 25 →</button>
+      </div>
+    </div>
+
+    <!-- Right-side Question Palette (like RepeaterMock test palette) -->
+    <aside class="lg:col-span-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm lg:sticky lg:top-24">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-bold">Page Question Palette</span>
+        <span id="palette-page-tag" class="text-[11px] font-mono text-slate-400">1–25</span>
+      </div>
+      <div id="question-palette-grid" class="grid grid-cols-5 gap-1.5 mb-3"></div>
+      <div class="pt-2.5 border-t border-slate-200 dark:border-slate-800 space-y-1.5 text-[11px]">
+        <div class="flex items-center justify-between"><span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span>Correct</span><strong id="pal-ok" class="font-mono">0</strong></div>
+        <div class="flex items-center justify-between"><span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500 inline-block"></span>Incorrect</span><strong id="pal-bad" class="font-mono">0</strong></div>
+        <div class="flex items-center justify-between"><span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-slate-300 dark:bg-slate-700 inline-block"></span>Unattempted</span><strong id="pal-un" class="font-mono">0</strong></div>
+        <div class="flex items-center justify-between"><span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm border-2 border-amber-500 inline-block"></span>Bookmarked</span><strong id="pal-bm" class="font-mono">0</strong></div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- VIEW 3: DETAILED PERFORMANCE ANALYTICS (REPEATERMOCK-INSPIRED UI)     -->
+<!-- ===================================================================== -->
+<section id="view-analytics" class="hidden max-w-6xl mx-auto px-3 sm:px-6 pt-4 space-y-4">
+  <!-- Scope Selector + Cutoff Category Pills -->
+  <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-2 flex-wrap">
+      <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Scope:</span>
+      <select id="ana-exam" onchange="onAnalyticsScopeChange('exam')" class="px-3 py-1.5 rounded-xl text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-medium"></select>
+      <select id="ana-subject" onchange="onAnalyticsScopeChange('subject')" class="px-3 py-1.5 rounded-xl text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-medium"></select>
+    </div>
+
+    <div class="flex items-center gap-1.5 flex-wrap text-xs">
+      <span class="text-[11px] text-slate-400 mr-1">Target Cutoff:</span>
+      <button onclick="setCutoffCat('OPEN')" id="cut-OPEN" class="px-2.5 py-1 rounded-lg font-semibold transition">Open (60%)</button>
+      <button onclick="setCutoffCat('OBC')" id="cut-OBC" class="px-2.5 py-1 rounded-lg font-semibold transition">OBC (56%)</button>
+      <button onclick="setCutoffCat('EWS')" id="cut-EWS" class="px-2.5 py-1 rounded-lg font-semibold transition">EWS (55%)</button>
+      <button onclick="setCutoffCat('SC')" id="cut-SC" class="px-2.5 py-1 rounded-lg font-semibold transition">SC (50%)</button>
+      <button onclick="setCutoffCat('ST')" id="cut-ST" class="px-2.5 py-1 rounded-lg font-semibold transition">ST (46%)</button>
+    </div>
+  </div>
+
+  <!-- Overall Performance Summary (5 KPI Tiles like RepeaterMock) -->
+  <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+    <h2 class="text-sm font-bold mb-3">Overall Performance Summary (<span id="ana-user-label" class="text-sky-600 dark:text-sky-400">Siddhant</span>)</h2>
+    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+      <div class="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/50">
+        <div class="text-[11px] text-slate-500 dark:text-slate-400">Projected Rank</div>
+        <div id="kpi-rank" class="text-base sm:text-lg font-extrabold font-mono text-amber-600 dark:text-amber-400 mt-0.5">—</div>
+      </div>
+      <div class="p-3 rounded-xl bg-purple-50/70 dark:bg-purple-950/30 border border-purple-200/70 dark:border-purple-800/50">
+        <div class="text-[11px] text-slate-500 dark:text-slate-400">Net Score (+2 / -0.5)</div>
+        <div id="kpi-score" class="text-base sm:text-lg font-extrabold font-mono text-purple-600 dark:text-purple-400 mt-0.5">0 / 0</div>
+      </div>
+      <div class="p-3 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/70 dark:border-sky-800/50">
+        <div class="text-[11px] text-slate-500 dark:text-slate-400">Attempted</div>
+        <div id="kpi-attempted" class="text-base sm:text-lg font-extrabold font-mono text-sky-600 dark:text-sky-400 mt-0.5">0 / 0</div>
+      </div>
+      <div class="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/50">
+        <div class="text-[11px] text-slate-500 dark:text-slate-400">Accuracy</div>
+        <div id="kpi-accuracy" class="text-base sm:text-lg font-extrabold font-mono text-emerald-600 dark:text-emerald-400 mt-0.5">0%</div>
+      </div>
+      <div class="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-800/50 col-span-2 sm:col-span-1">
+        <div class="text-[11px] text-slate-500 dark:text-slate-400">Est. Percentile</div>
+        <div id="kpi-percentile" class="text-base sm:text-lg font-extrabold font-mono text-indigo-600 dark:text-indigo-400 mt-0.5">0%</div>
+      </div>
+    </div>
+
+    <!-- Cutoff Margin Strip -->
+    <div id="cutoff-banner" class="mt-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center gap-3 text-xs"></div>
+  </div>
+
+  <!-- Charts Row: Marks Distribution Bell Curve + Question Distribution Grouped Bar Chart -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-sm font-bold">Marks Distribution</h3>
+        <span id="bell-you-tag" class="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">You: 0.0</span>
+      </div>
+      <div class="h-60"><canvas id="chart-marks-dist"></canvas></div>
+      <div class="mt-2 flex flex-wrap items-center gap-4 text-[11px] text-slate-500">
+        <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-emerald-500 inline-block"></span>You: <strong id="leg-you" class="font-mono">0</strong></span>
+        <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-amber-500 inline-block"></span>Median: <strong id="leg-med" class="font-mono">0</strong></span>
+        <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-slate-400 inline-block"></span>Average: <strong id="leg-avg" class="font-mono">0</strong></span>
+      </div>
+    </div>
+
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-sm font-bold">Question Distribution (Correct / Incorrect / Skipped)</h3>
+      </div>
+      <div class="h-60"><canvas id="chart-q-dist"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Interactive Rank Predictor Slider -->
+  <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <h3 class="text-sm font-bold">Interactive Rank &amp; Percentile Predictor</h3>
+      <span class="text-[11px] text-slate-400">Drag slider to simulate rank at any score</span>
+    </div>
+    <div class="inline-flex flex-wrap items-center gap-4 px-3.5 py-2 rounded-xl bg-sky-50/70 dark:bg-sky-950/40 border border-sky-200/80 dark:border-sky-800/60 text-xs mb-4">
+      <div><div class="text-[10px] uppercase text-slate-400">Simulated Marks</div><strong id="sim-marks" class="font-mono text-sm text-sky-600 dark:text-sky-400">0</strong></div>
+      <div><div class="text-[10px] uppercase text-slate-400">Predicted Rank</div><strong id="sim-rank" class="font-mono text-sm text-sky-600 dark:text-sky-400">—</strong></div>
+      <div><div class="text-[10px] uppercase text-slate-400">Percentile</div><strong id="sim-pct" class="font-mono text-sm text-sky-600 dark:text-sky-400">0%</strong></div>
+    </div>
+    <input id="rank-predictor-slider" type="range" min="0" max="100" value="0" oninput="onRankSliderMove(this.value)" class="w-full rank-slider">
+    <div id="slider-ticks" class="flex justify-between text-[10px] font-mono text-slate-400 mt-1.5"></div>
+  </div>
+
+  <!-- Compare With Topper & Study Partner (Siddhant vs Sayali vs Benchmark) -->
+  <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm overflow-x-auto">
+    <h3 class="text-sm font-bold mb-3">Compare With Study Partner &amp; Topper Benchmark</h3>
+    <table class="w-full text-xs text-left min-w-[560px]">
+      <thead>
+        <tr class="text-[11px] uppercase text-slate-400 border-b border-slate-200 dark:border-slate-800">
+          <th class="py-2 px-3">Candidate</th>
+          <th class="py-2 px-3">Net Score</th>
+          <th class="py-2 px-3">Accuracy</th>
+          <th class="py-2 px-3">Correct</th>
+          <th class="py-2 px-3">Wrong</th>
+          <th class="py-2 px-3">Completion</th>
+        </tr>
+      </thead>
+      <tbody id="compare-table-body" class="divide-y divide-slate-200/70 dark:divide-slate-800"></tbody>
+    </table>
+  </div>
+
+  <!-- Sectional / Chapter-Wise Summary Table -->
+  <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-x-auto">
+    <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+      <h3 class="text-sm font-bold">Sectional &amp; Chapter-Wise Detailed Summary</h3>
+      <span class="text-[11px] text-slate-400">Click any row to practice or reset</span>
+    </div>
+    <table class="w-full text-xs text-left min-w-[640px]">
+      <thead>
+        <tr class="text-[11px] uppercase text-slate-400 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50">
+          <th class="py-2.5 px-4">Section / Chapter Name</th>
+          <th class="py-2.5 px-3">Score</th>
+          <th class="py-2.5 px-3">Attempted</th>
+          <th class="py-2.5 px-3">Accuracy</th>
+          <th class="py-2.5 px-3">Completion</th>
+          <th class="py-2.5 px-4 text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="sectional-summary-body" class="divide-y divide-slate-200/70 dark:divide-slate-800"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- MODAL: UPLOAD PYQ JSON WITH EXAM & SUBJECT TAGGING                    -->
+<!-- ===================================================================== -->
+<div id="upload-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4">
+  <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 shadow-xl space-y-3">
+    <div class="flex items-center justify-between">
+      <h3 class="font-bold text-sm">Upload PYQ Bank (.json)</h3>
+      <button onclick="closeUploadModal()" class="text-slate-400 hover:text-slate-600 text-sm">✕</button>
+    </div>
+    <p class="text-xs text-slate-500 dark:text-slate-400">Assign an Exam Category and Subject name so uploaded MCQs stay organized across MPSC, UPSC ESE, UPSC CSE, SSC, RRB, etc. Saved automatically in your browser.</p>
+
+    <div class="space-y-2.5 text-xs">
+      <div>
+        <label class="block font-semibold mb-1">1. Exam Category</label>
+        <div class="grid grid-cols-2 gap-2">
+          <select id="up-exam-select" onchange="document.getElementById('up-exam-custom').value = this.value" class="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <option value="MPSC">MPSC</option>
+            <option value="UPSC ESE">UPSC ESE</option>
+            <option value="UPSC CSE">UPSC CSE</option>
+            <option value="SSC">SSC (JE / CGL)</option>
+            <option value="RRB">RRB (JE / NTPC)</option>
+          </select>
+          <input id="up-exam-custom" type="text" value="MPSC" placeholder="Or custom exam..." class="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+        </div>
+      </div>
+
+      <div>
+        <label class="block font-semibold mb-1">2. Subject Name (leave blank to use JSON's subject field)</label>
+        <input id="up-subject-override" type="text" placeholder="e.g. Maharashtra Geography, Polity, SOM..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+      </div>
+
+      <div>
+        <label class="block font-semibold mb-1">3. Choose JSON File(s)</label>
+        <input id="up-files" type="file" accept=".json" multiple class="w-full text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-sky-50 file:text-sky-700 dark:file:bg-sky-950 dark:file:text-sky-300">
+      </div>
+    </div>
+
+    <div class="pt-2 flex justify-end gap-2 text-xs">
+      <button onclick="closeUploadModal()" class="px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800">Cancel</button>
+      <button onclick="processJsonUpload()" class="px-4 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold">Import &amp; Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================================================================== -->
+<!-- MODAL: GRANULAR RESET MANAGER (CHAPTER / SUBJECT / EXAM / ALL)        -->
+<!-- ===================================================================== -->
 <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4">
-  <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-5 shadow-xl">
-    <h3 class="font-bold text-sm">Reset <span id="reset-user-name">Siddhant</span>'s Progress?</h3>
-    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5">This clears all answered questions, eliminated options, and bookmarks for the active learner profile.</p>
-    <div class="mt-4 flex justify-end gap-2 text-xs">
-      <button onclick="closeResetModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800">Cancel</button>
-      <button onclick="confirmReset()" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white font-semibold">Confirm Reset</button>
+  <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 shadow-xl space-y-3">
+    <div class="flex items-center justify-between">
+      <h3 class="font-bold text-sm">Reset Progress — <span id="reset-user-name" class="text-sky-600 dark:text-sky-400">Siddhant</span></h3>
+      <button onclick="closeResetModal()" class="text-slate-400 hover:text-slate-600 text-sm">✕</button>
+    </div>
+    <p class="text-xs text-slate-500 dark:text-slate-400">Choose whether to reset a single chapter, an entire subject, an exam category, or all progress for <strong id="reset-user-name-2">Siddhant</strong> only.</p>
+
+    <div class="space-y-2.5 text-xs">
+      <div>
+        <label class="block font-semibold mb-1">Reset Scope</label>
+        <select id="reset-scope" onchange="onResetScopeChange()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-medium">
+          <option value="CHAPTER">Specific Chapter Only</option>
+          <option value="SUBJECT">Entire Subject</option>
+          <option value="EXAM">Entire Exam Category</option>
+          <option value="ALL">All Progress (Entire Profile)</option>
+        </select>
+      </div>
+
+      <div id="reset-exam-wrap">
+        <label class="block font-semibold mb-1">Exam Category</label>
+        <select id="reset-exam-sel" onchange="populateResetSelectors('exam')" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"></select>
+      </div>
+
+      <div id="reset-subj-wrap">
+        <label class="block font-semibold mb-1">Subject</label>
+        <select id="reset-subj-sel" onchange="populateResetSelectors('subject')" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"></select>
+      </div>
+
+      <div id="reset-chap-wrap">
+        <label class="block font-semibold mb-1">Chapter</label>
+        <select id="reset-chap-sel" onchange="updateResetImpactPreview()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"></select>
+      </div>
+
+      <label class="flex items-center gap-2 pt-1 text-slate-600 dark:text-slate-300 cursor-pointer">
+        <input id="reset-keep-bookmarks" type="checkbox" checked class="rounded border-slate-300 text-sky-600 focus:ring-sky-500">
+        <span>Keep my bookmarked (★) questions in this scope</span>
+      </label>
+
+      <div id="reset-impact-preview" class="p-2.5 rounded-xl bg-rose-50/70 dark:bg-rose-950/40 border border-rose-200/70 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 font-medium"></div>
+    </div>
+
+    <div class="pt-2 flex justify-end gap-2 text-xs">
+      <button onclick="closeResetModal()" class="px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800">Cancel</button>
+      <button onclick="confirmScopedReset()" class="px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold">Reset Selected Scope</button>
     </div>
   </div>
 </div>
 
 <script>
-// Compact Pipe-Delimited Dataset (1,163 Questions across Chapters 1-14)
-// Format per row: [id, chapterIndex, num, exam, q, statementsString, opt1, opt2, opt3, opt4, ans]
 const SUBJECT_NAME = "Maharashtra History";
 const CHAPTERS = [
   "1. Establishment of British Rule & Policies in Maharashtra",
@@ -1284,9 +1615,10 @@ const RAW_DATA = [
   ["MH_CH14_336",13,336,"PSI Pre 2011","Who wrote the book entitled \"Dongarichya Turungatil 101 Divas\"?","","Lokmanya Tilak","Chiplunkar","Agarkar","Dr. Ambedkar","1"]
 ];
 
-// Hydrate compact rows into universal schema objects
+// Hydrate compact rows into universal schema objects (with examCategory support)
 let BANK = RAW_DATA.map(r => ({
   id: r[0],
+  examCategory: "MPSC",
   subject: SUBJECT_NAME,
   chapter: CHAPTERS[r[1]],
   num: r[2],
@@ -1298,22 +1630,43 @@ let BANK = RAW_DATA.map(r => ({
 }));
 
 const PAGE_SIZE = 25;
+const EXTRA_BANK_KEY = 'mpsc_pyq_extra_bank_v2';
 let currentUser = localStorage.getItem('mpsc_active_user') || 'Siddhant';
-let userState = { answers: {}, eliminated: {}, bookmarks: [] };
+let userState = { answers: {}, eliminated: {}, bookmarks: [], lastContext: null };
 let filteredQuestions = [];
 let currentPage = 1;
+let activeView = 'library';
+let libExam = 'ALL';
+let libSubject = 'ALL';
+let cutoffCat = 'OPEN';
+let marksChartInstance = null;
+let qDistChartInstance = null;
+
+function inferExamCategory(item) {
+  if (item.examCategory) return item.examCategory;
+  const s = `${item.subject || ''} ${item.exam || ''} ${item.id || ''}`.toLowerCase();
+  if (s.includes('ese') || s.includes('ies')) return 'UPSC ESE';
+  if (s.includes('cse') || s.includes('upsc')) return 'UPSC CSE';
+  if (s.includes('ssc')) return 'SSC';
+  if (s.includes('rrb')) return 'RRB';
+  return 'MPSC';
+}
 
 function storageKey(user) { return `mpsc_pyq_bank_v1_${user.toLowerCase()}`; }
 
-function loadUserState() {
+function loadUserState(prof = currentUser) {
   try {
-    const raw = localStorage.getItem(storageKey(currentUser));
-    userState = raw ? JSON.parse(raw) : { answers: {}, eliminated: {}, bookmarks: [] };
-    if (!userState.answers) userState.answers = {};
-    if (!userState.eliminated) userState.eliminated = {};
-    if (!userState.bookmarks) userState.bookmarks = [];
+    const raw = localStorage.getItem(storageKey(prof));
+    const parsed = raw ? JSON.parse(raw) : { answers: {}, eliminated: {}, bookmarks: [], lastContext: null };
+    if (!parsed.answers) parsed.answers = {};
+    if (!parsed.eliminated) parsed.eliminated = {};
+    if (!parsed.bookmarks) parsed.bookmarks = [];
+    if (prof === currentUser) userState = parsed;
+    return parsed;
   } catch (e) {
-    userState = { answers: {}, eliminated: {}, bookmarks: [] };
+    const fallback = { answers: {}, eliminated: {}, bookmarks: [], lastContext: null };
+    if (prof === currentUser) userState = fallback;
+    return fallback;
   }
 }
 
@@ -1323,8 +1676,6 @@ function saveUserState() {
     if (window.__pyqCloudPush) window.__pyqCloudPush();
   } catch (e) {}
 }
-
-const EXTRA_BANK_KEY = 'mpsc_pyq_extra_bank_v1';
 
 function saveExtraBank() {
   try {
@@ -1337,7 +1688,7 @@ function saveExtraBank() {
 
 function loadSavedExtraBank() {
   try {
-    const raw = localStorage.getItem(EXTRA_BANK_KEY);
+    const raw = localStorage.getItem(EXTRA_BANK_KEY) || localStorage.getItem('mpsc_pyq_extra_bank_v1');
     if (!raw) return 0;
     const saved = JSON.parse(raw);
     if (!Array.isArray(saved) || !saved.length) return 0;
@@ -1346,6 +1697,7 @@ function loadSavedExtraBank() {
     for (const item of saved) {
       if (item && item.id && !existingIds.has(item.id)) {
         existingIds.add(item.id);
+        item.examCategory = inferExamCategory(item);
         BANK.push(item);
         added++;
       }
@@ -1355,15 +1707,35 @@ function loadSavedExtraBank() {
     return 0;
   }
 }
-  
+
+// =========================================================================
+// NAVIGATION & VIEW SWITCHING
+// =========================================================================
+function switchView(view) {
+  activeView = view;
+  ['library', 'practice', 'analytics'].forEach(v => {
+    const sec = document.getElementById(`view-${v}`);
+    const btn = document.getElementById(`tab-${v}`);
+    const isActive = v === view;
+    sec.classList.toggle('hidden', !isActive);
+    btn.className = isActive
+      ? 'px-2.5 sm:px-3 py-1 rounded-lg font-semibold transition bg-sky-600 text-white shadow-sm'
+      : 'px-2.5 sm:px-3 py-1 rounded-lg font-semibold transition text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
+  });
+
+  if (view === 'library') renderLibraryDashboard();
+  if (view === 'practice') { rebuildDropdowns(false); applyFilters(false); }
+  if (view === 'analytics') { syncAnalyticsDropdowns(); renderAnalyticsView(); }
+  updateStats();
+}
+
 function switchUser(user) {
   currentUser = user;
   localStorage.setItem('mpsc_active_user', user);
   loadUserState();
   updateUserButtons();
   if (window.__pyqCloudPullOrPush) window.__pyqCloudPullOrPush();
-  updateStats();
-  applyFilters(false);
+  refreshAllViews(false);
   showToast(`Switched to ${user}`);
 }
 
@@ -1379,6 +1751,7 @@ function updateUserButtons() {
 function toggleTheme() {
   document.documentElement.classList.toggle('dark');
   localStorage.setItem('mpsc_theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+  if (activeView === 'analytics') renderAnalyticsView();
 }
 
 function showToast(msg) {
@@ -1389,31 +1762,332 @@ function showToast(msg) {
   window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
 }
 
-// Populate Subject & Chapter Dropdowns dynamically (strictly scoped to selected subject)
-function rebuildDropdowns(resetChapter = false) {
+function refreshAllViews(resetPage = false) {
+  updateStats();
+  if (activeView === 'library') renderLibraryDashboard();
+  if (activeView === 'practice') { rebuildDropdowns(false); applyFilters(resetPage); }
+  if (activeView === 'analytics') renderAnalyticsView();
+}
+
+// =========================================================================
+// STATS & PROGRESS HELPER
+// =========================================================================
+function computeMetrics(items, stateObj = userState) {
+  let validTotal = 0, cancelled = 0, attempted = 0, correct = 0, wrong = 0;
+  for (const q of items) {
+    if (q.ans === '*') { cancelled++; continue; }
+    validTotal++;
+    const chosen = stateObj.answers[q.id];
+    if (chosen !== undefined) {
+      attempted++;
+      if (chosen === q.ans) correct++;
+      else wrong++;
+    }
+  }
+  const skipped = Math.max(0, validTotal - attempted);
+  const netScore = correct * 2.0 - wrong * 0.5;
+  const maxMarks = validTotal * 2.0;
+  const accuracy = attempted > 0 ? (correct / attempted) * 100 : 0;
+  const completion = validTotal > 0 ? (attempted / validTotal) * 100 : 0;
+  return { total: items.length, validTotal, cancelled, attempted, correct, wrong, skipped, netScore, maxMarks, accuracy, completion };
+}
+
+function getActiveHeaderScope() {
+  let scopeItems = BANK;
+  let scopeLabel = 'All Chapters';
+
+  if (activeView === 'practice') {
+    const exCat = document.getElementById('filter-exam-cat')?.value || 'ALL';
+    const subj = document.getElementById('filter-subject')?.value || 'ALL';
+    const chap = document.getElementById('filter-chapter')?.value || 'ALL';
+    scopeItems = BANK.filter(q =>
+      (exCat === 'ALL' || q.examCategory === exCat) &&
+      (subj === 'ALL' || q.subject === subj) &&
+      (chap === 'ALL' || q.chapter === chap)
+    );
+    if (chap !== 'ALL') scopeLabel = chap;
+    else if (subj !== 'ALL') scopeLabel = `${subj} (All Ch.)`;
+    else if (exCat !== 'ALL') scopeLabel = `${exCat} (All)`;
+  } else if (activeView === 'analytics') {
+    const exCat = document.getElementById('ana-exam')?.value || 'ALL';
+    const subj = document.getElementById('ana-subject')?.value || 'ALL';
+    scopeItems = BANK.filter(q =>
+      (exCat === 'ALL' || q.examCategory === exCat) &&
+      (subj === 'ALL' || q.subject === subj)
+    );
+    if (subj !== 'ALL') scopeLabel = `${subj} (All Ch.)`;
+    else if (exCat !== 'ALL') scopeLabel = `${exCat} (All)`;
+  } else {
+    // Library view
+    scopeItems = BANK.filter(q =>
+      (libExam === 'ALL' || q.examCategory === libExam) &&
+      (libSubject === 'ALL' || q.subject === libSubject)
+    );
+    if (libSubject !== 'ALL') scopeLabel = `${libSubject} (All Ch.)`;
+    else if (libExam !== 'ALL') scopeLabel = `${libExam} (All)`;
+  }
+
+  return { scopeItems, scopeLabel };
+}
+
+function updateStats() {
+  const { scopeItems, scopeLabel } = getActiveHeaderScope();
+  const m = computeMetrics(scopeItems);
+  const pill = document.getElementById('stat-scope-pill');
+  if (pill) {
+    pill.textContent = scopeLabel;
+    pill.title = scopeLabel;
+  }
+  document.getElementById('stat-att').textContent = m.attempted;
+  document.getElementById('stat-total-sub').textContent = `/${m.validTotal}`;
+  document.getElementById('stat-ok').textContent = m.correct;
+  document.getElementById('stat-bad').textContent = m.wrong;
+  document.getElementById('stat-acc').textContent = `${Math.round(m.accuracy)}%`;
+  document.getElementById('stat-comp').textContent = `${m.completion.toFixed(1)}%`;
+  document.getElementById('total-badge').textContent = `${BANK.length.toLocaleString()} Qs`;
+}
+
+// =========================================================================
+// VIEW 1: LIBRARY DASHBOARD (EXAM -> SUBJECT -> CHAPTER)
+// =========================================================================
+function selectLibraryExam(examCat) {
+  libExam = examCat;
+  libSubject = 'ALL';
+  renderLibraryDashboard();
+  updateStats();
+}
+
+function selectLibrarySubject(subj) {
+  libSubject = (libSubject === subj) ? 'ALL' : subj;
+  renderLibraryDashboard();
+  updateStats();
+}
+
+function renderLibraryDashboard() {
+  const exams = [...new Set(BANK.map(q => q.examCategory))];
+  if (libExam !== 'ALL' && !exams.includes(libExam)) libExam = 'ALL';
+
+  const pillsEl = document.getElementById('exam-category-pills');
+  const allExams = ['ALL', ...exams];
+  pillsEl.innerHTML = allExams.map(ex => {
+    const pool = ex === 'ALL' ? BANK : BANK.filter(q => q.examCategory === ex);
+    const m = computeMetrics(pool);
+    const active = libExam === ex;
+    return `
+      <button onclick="selectLibraryExam('${esc(ex)}')"
+        class="shrink-0 px-3.5 py-2 rounded-xl border text-left transition ${active
+          ? 'bg-sky-600 text-white border-sky-600 shadow-sm'
+          : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 hover:border-sky-400'}">
+        <div class="text-xs font-bold">${ex === 'ALL' ? 'All Exams' : esc(ex)}</div>
+        <div class="text-[10px] font-mono ${active ? 'text-sky-100' : 'text-slate-400'}">${m.attempted}/${m.validTotal} (${m.completion.toFixed(0)}%)</div>
+      </button>
+    `;
+  }).join('');
+
+  // Bookmarks & Wrong quick counters
+  document.getElementById('lib-bm-count').textContent = userState.bookmarks.length;
+  const wrongCnt = BANK.filter(q => q.ans !== '*' && userState.answers[q.id] !== undefined && userState.answers[q.id] !== q.ans).length;
+  document.getElementById('lib-wrong-count').textContent = wrongCnt;
+
+  // Resume card
+  const resumeCard = document.getElementById('resume-card');
+  if (userState.lastContext && userState.lastContext.chapter) {
+    resumeCard.classList.remove('hidden');
+    document.getElementById('resume-label').textContent = `${userState.lastContext.examCategory || 'MPSC'} • ${userState.lastContext.subject} — ${userState.lastContext.chapter}`;
+  } else {
+    resumeCard.classList.add('hidden');
+  }
+
+  const examPool = libExam === 'ALL' ? BANK : BANK.filter(q => q.examCategory === libExam);
+  const subjects = [...new Set(examPool.map(q => q.subject))];
+  if (libSubject !== 'ALL' && !subjects.includes(libSubject)) libSubject = 'ALL';
+
+  document.getElementById('lib-active-exam-title').textContent = libExam === 'ALL' ? 'All Exams' : libExam;
+  document.getElementById('lib-subject-summary').textContent = `${subjects.length} Subject${subjects.length === 1 ? '' : 's'} • ${examPool.length.toLocaleString()} Qs`;
+
+  const gridEl = document.getElementById('subject-cards-grid');
+  gridEl.innerHTML = subjects.map(subj => {
+    const sItems = examPool.filter(q => q.subject === subj);
+    const m = computeMetrics(sItems);
+    const chapCount = new Set(sItems.map(q => q.chapter)).size;
+    const isSelected = libSubject === subj;
+    const okPct = m.validTotal ? (m.correct / m.validTotal) * 100 : 0;
+    const badPct = m.validTotal ? (m.wrong / m.validTotal) * 100 : 0;
+
+    return `
+      <div onclick="selectLibrarySubject('${esc(subj)}')"
+        class="cursor-pointer rounded-2xl p-4 border transition bg-white dark:bg-slate-900 shadow-sm ${isSelected
+          ? 'border-sky-500 ring-2 ring-sky-500/20'
+          : 'border-slate-200 dark:border-slate-800 hover:border-sky-400'}">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/70 text-sky-600 dark:text-sky-400">${esc(sItems[0]?.examCategory || 'MPSC')}</span>
+            <h3 class="text-sm font-bold mt-1.5 leading-snug">${esc(subj)}</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${chapCount} Chapters • ${m.total} Qs</p>
+          </div>
+          <span class="text-xs font-mono font-bold text-sky-600 dark:text-sky-400">${m.completion.toFixed(1)}%</span>
+        </div>
+
+        <!-- Stacked Completion Progress Bar -->
+        <div class="mt-3 w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex">
+          <div class="bg-emerald-500 h-full" style="width:${okPct.toFixed(1)}%"></div>
+          <div class="bg-rose-500 h-full" style="width:${badPct.toFixed(1)}%"></div>
+        </div>
+
+        <div class="mt-2.5 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+          <span>${m.attempted}/${m.validTotal} solved</span>
+          <span>Acc: <strong class="text-slate-700 dark:text-slate-200">${Math.round(m.accuracy)}%</strong></span>
+        </div>
+
+        <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2" onclick="event.stopPropagation()">
+          <button onclick="startScopedPractice('${esc(libExam)}', '${esc(subj)}', 'ALL')" class="px-3 py-1 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white">Practice</button>
+          <button onclick="openResetModal('SUBJECT', '${esc(libExam)}', '${esc(subj)}', 'ALL')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50">↺ Reset Subject</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Chapter list scoped to libExam & libSubject
+  const chapPool = libSubject === 'ALL' ? examPool : examPool.filter(q => q.subject === libSubject);
+  document.getElementById('lib-chapter-subj-title').textContent = libSubject === 'ALL'
+    ? (libExam === 'ALL' ? 'All Subjects' : `${libExam} (All Subjects)`)
+    : libSubject;
+
+  const resetSubjBtn = document.getElementById('btn-reset-subject-scope');
+  resetSubjBtn.classList.toggle('hidden', libSubject === 'ALL');
+
+  const chapKeys = [];
+  const seenKey = new Set();
+  for (const q of chapPool) {
+    const key = `${q.subject}|||${q.chapter}`;
+    if (!seenKey.has(key)) {
+      seenKey.add(key);
+      chapKeys.push({ subject: q.subject, chapter: q.chapter, examCategory: q.examCategory });
+    }
+  }
+
+  const chapListEl = document.getElementById('chapter-progress-list');
+  chapListEl.innerHTML = chapKeys.map(({ subject, chapter, examCategory }) => {
+    const cItems = chapPool.filter(q => q.subject === subject && q.chapter === chapter);
+    const m = computeMetrics(cItems);
+    const okPct = m.validTotal ? (m.correct / m.validTotal) * 100 : 0;
+    const badPct = m.validTotal ? (m.wrong / m.validTotal) * 100 : 0;
+
+    return `
+      <div class="p-3.5 sm:px-4 hover:bg-slate-50/70 dark:hover:bg-slate-950/50 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            ${libSubject === 'ALL' ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">${esc(subject)}</span>` : ''}
+            <span class="text-xs sm:text-[13px] font-semibold leading-snug">${esc(chapter)}</span>
+          </div>
+          <div class="mt-2 flex items-center gap-3">
+            <div class="flex-1 max-w-md h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex">
+              <div class="bg-emerald-500 h-full" style="width:${okPct.toFixed(1)}%"></div>
+              <div class="bg-rose-500 h-full" style="width:${badPct.toFixed(1)}%"></div>
+            </div>
+            <span class="text-[11px] font-mono text-slate-500 whitespace-nowrap">${m.attempted}/${m.validTotal} (${m.completion.toFixed(0)}%)</span>
+            <span class="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 whitespace-nowrap">✓${m.correct}</span>
+            <span class="text-[11px] font-mono text-rose-600 dark:text-rose-400 whitespace-nowrap">✕${m.wrong}</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="startScopedPractice('${esc(examCategory)}', '${esc(subject)}', '${esc(chapter)}')"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition">
+            ${m.attempted > 0 && m.attempted < m.validTotal ? 'Continue' : 'Solve'}
+          </button>
+          <button onclick="openResetModal('CHAPTER', '${esc(examCategory)}', '${esc(subject)}', '${esc(chapter)}')"
+            ${m.attempted === 0 ? 'disabled' : ''}
+            title="Reset progress for this chapter only"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 disabled:opacity-35 disabled:pointer-events-none transition">
+            ↺ Reset
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openSubjectResetPrompt() {
+  openResetModal('SUBJECT', libExam, libSubject, 'ALL');
+}
+
+function startScopedPractice(examCat, subj, chap, statusFilter = 'ALL') {
+  switchView('practice');
+  const exSel = document.getElementById('filter-exam-cat');
   const subjSel = document.getElementById('filter-subject');
-  const prevSubj = subjSel.value || 'ALL';
-  const subjects = [...new Set(BANK.map(q => q.subject))];
-  subjSel.innerHTML = `<option value="ALL">All Subjects (${BANK.length})</option>` +
+  const chapSel = document.getElementById('filter-chapter');
+  const statSel = document.getElementById('filter-status');
+
+  rebuildDropdowns(false);
+  if ([...exSel.options].some(o => o.value === examCat)) exSel.value = examCat;
+  rebuildDropdowns(true);
+  if ([...subjSel.options].some(o => o.value === subj)) subjSel.value = subj;
+  rebuildDropdowns(true);
+  if ([...chapSel.options].some(o => o.value === chap)) chapSel.value = chap;
+  statSel.value = statusFilter;
+
+  if (chap !== 'ALL') {
+    userState.lastContext = { examCategory: examCat, subject: subj, chapter: chap };
+    saveUserState();
+  }
+  applyFilters(true);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function resumeLastContext() {
+  if (!userState.lastContext) return;
+  const { examCategory, subject, chapter } = userState.lastContext;
+  startScopedPractice(examCategory || 'ALL', subject || 'ALL', chapter || 'ALL', 'UNATTEMPTED');
+}
+
+function jumpToSavedBookmarks() {
+  startScopedPractice('ALL', 'ALL', 'ALL', 'BOOKMARKED');
+}
+
+function jumpToWrongQueue() {
+  startScopedPractice('ALL', 'ALL', 'ALL', 'WRONG');
+}
+
+// =========================================================================
+// VIEW 2: PRACTICE SOLVER (CASCADING FILTERS + PALETTE)
+// =========================================================================
+function rebuildDropdowns(resetDownstream = false) {
+  const exSel = document.getElementById('filter-exam-cat');
+  const prevEx = exSel.value || 'ALL';
+  const exams = [...new Set(BANK.map(q => q.examCategory))];
+  exSel.innerHTML = `<option value="ALL">All Exams (${BANK.length})</option>` +
+    exams.map(e => {
+      const cnt = BANK.filter(q => q.examCategory === e).length;
+      return `<option value="${esc(e)}">${esc(e)} (${cnt})</option>`;
+    }).join('');
+  exSel.value = [...exSel.options].some(o => o.value === prevEx) ? prevEx : 'ALL';
+
+  const activeEx = exSel.value;
+  const exScoped = activeEx === 'ALL' ? BANK : BANK.filter(q => q.examCategory === activeEx);
+
+  const subjSel = document.getElementById('filter-subject');
+  const prevSubj = resetDownstream ? 'ALL' : (subjSel.value || 'ALL');
+  const subjects = [...new Set(exScoped.map(q => q.subject))];
+  subjSel.innerHTML = `<option value="ALL">All Subjects (${exScoped.length})</option>` +
     subjects.map(s => {
-      const cnt = BANK.filter(q => q.subject === s).length;
+      const cnt = exScoped.filter(q => q.subject === s).length;
       return `<option value="${esc(s)}">${esc(s)} (${cnt})</option>`;
     }).join('');
-  if ([...subjSel.options].some(o => o.value === prevSubj)) subjSel.value = prevSubj;
+  subjSel.value = (!resetDownstream && [...subjSel.options].some(o => o.value === prevSubj)) ? prevSubj : 'ALL';
+
+  const activeSubj = subjSel.value;
+  const chapScoped = activeSubj === 'ALL' ? exScoped : exScoped.filter(q => q.subject === activeSubj);
 
   const chapSel = document.getElementById('filter-chapter');
-  const activeSubj = subjSel.value;
-  const prevChap = resetChapter ? 'ALL' : (chapSel.value || 'ALL');
-  const scoped = activeSubj === 'ALL' ? BANK : BANK.filter(q => q.subject === activeSubj);
-  const chapters = [...new Set(scoped.map(q => q.chapter))];
-  chapSel.innerHTML = `<option value="ALL">All Chapters (${scoped.length})</option>` +
+  const prevChap = resetDownstream ? 'ALL' : (chapSel.value || 'ALL');
+  const chapters = [...new Set(chapScoped.map(q => q.chapter))];
+  chapSel.innerHTML = `<option value="ALL">All Chapters (${chapScoped.length})</option>` +
     chapters.map(c => {
-      const cnt = scoped.filter(q => q.chapter === c).length;
+      const cnt = chapScoped.filter(q => q.chapter === c).length;
       return `<option value="${esc(c)}">${esc(c)} (${cnt})</option>`;
     }).join('');
-  chapSel.value = (!resetChapter && [...chapSel.options].some(o => o.value === prevChap)) ? prevChap : 'ALL';
-
-  document.getElementById('total-badge').textContent = `${BANK.length.toLocaleString()} Qs`;
+  chapSel.value = (!resetDownstream && [...chapSel.options].some(o => o.value === prevChap)) ? prevChap : 'ALL';
 }
 
 function classifyExam(examStr) {
@@ -1425,23 +2099,30 @@ function classifyExam(examStr) {
 }
 
 function onFilterChange(source = '') {
-  if (source === 'subject') {
+  if (source === 'examCat') {
+    document.getElementById('filter-subject').value = 'ALL';
+    document.getElementById('filter-chapter').value = 'ALL';
+    rebuildDropdowns(true);
+  } else if (source === 'subject') {
+    document.getElementById('filter-chapter').value = 'ALL';
     rebuildDropdowns(true);
   }
   applyFilters(true);
 }
 
 function applyFilters(resetPage = true) {
+  const exCat = document.getElementById('filter-exam-cat').value;
   const subj = document.getElementById('filter-subject').value;
   const chap = document.getElementById('filter-chapter').value;
-  const examCat = document.getElementById('filter-exam').value;
+  const subExam = document.getElementById('filter-exam').value;
   const status = document.getElementById('filter-status').value;
   const term = document.getElementById('filter-search').value.trim().toLowerCase();
 
   filteredQuestions = BANK.filter(item => {
+    if (exCat !== 'ALL' && item.examCategory !== exCat) return false;
     if (subj !== 'ALL' && item.subject !== subj) return false;
     if (chap !== 'ALL' && item.chapter !== chap) return false;
-    if (examCat !== 'ALL' && classifyExam(item.exam) !== examCat) return false;
+    if (subExam !== 'ALL' && classifyExam(item.exam) !== subExam) return false;
 
     const chosen = userState.answers[item.id];
     const isBookmarked = userState.bookmarks.includes(item.id);
@@ -1459,32 +2140,44 @@ function applyFilters(resetPage = true) {
 
   if (resetPage) currentPage = 1;
   document.getElementById('match-count').textContent = `${filteredQuestions.length} Qs`;
+  updateStats();
+
+  // Update active chapter progress bar & quick reset button
+  const chapResetBtn = document.getElementById('btn-reset-active-chapter');
+  const banner = document.getElementById('practice-chapter-banner');
+  if (chap !== 'ALL') {
+    const chapItems = BANK.filter(q =>
+      (exCat === 'ALL' || q.examCategory === exCat) &&
+      (subj === 'ALL' || q.subject === subj) &&
+      q.chapter === chap
+    );
+    const m = computeMetrics(chapItems);
+    chapResetBtn.classList.remove('hidden');
+    banner.classList.remove('hidden');
+    document.getElementById('pcb-title').textContent = chap;
+    document.getElementById('pcb-stats').textContent = `${m.attempted}/${m.validTotal} Solved (${m.completion.toFixed(0)}%) • Score ${m.netScore.toFixed(1)}`;
+    document.getElementById('pcb-bar-ok').style.width = `${m.validTotal ? (m.correct / m.validTotal) * 100 : 0}%`;
+    document.getElementById('pcb-bar-bad').style.width = `${m.validTotal ? (m.wrong / m.validTotal) * 100 : 0}%`;
+  } else {
+    chapResetBtn.classList.add('hidden');
+    banner.classList.add('hidden');
+  }
+
   renderPage();
 }
 
-function updateStats() {
-  let att = 0, ok = 0, bad = 0;
-  for (const item of BANK) {
-    if (item.ans === '*') continue;
-    const chosen = userState.answers[item.id];
-    if (chosen !== undefined) {
-      att++;
-      if (chosen === item.ans) ok++; else bad++;
-    }
-  }
-  const score = ok * 2.0 - bad * 0.5;
-  const acc = att > 0 ? Math.round((ok / att) * 100) : 0;
-  document.getElementById('stat-score').textContent = score.toFixed(2);
-  document.getElementById('stat-att').textContent = att;
-  document.getElementById('stat-ok').textContent = ok;
-  document.getElementById('stat-bad').textContent = bad;
-  document.getElementById('stat-acc').textContent = `${acc}%`;
+function resetCurrentPracticeChapter() {
+  const exCat = document.getElementById('filter-exam-cat').value;
+  const subj = document.getElementById('filter-subject').value;
+  const chap = document.getElementById('filter-chapter').value;
+  openResetModal('CHAPTER', exCat, subj, chap);
 }
 
 function answerQuestion(id, optKey) {
   const item = BANK.find(x => x.id === id);
   if (!item || item.ans === '*' || userState.answers[id] !== undefined) return;
   userState.answers[id] = optKey;
+  userState.lastContext = { examCategory: item.examCategory, subject: item.subject, chapter: item.chapter };
   saveUserState();
   updateStats();
   renderPage();
@@ -1524,6 +2217,11 @@ function changePage(delta) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+function scrollToQuestionCard(id) {
+  const el = document.getElementById(`card-${id}`);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
 function esc(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
@@ -1550,13 +2248,45 @@ function renderPage() {
   document.getElementById('btn-prev').disabled = currentPage <= 1;
   document.getElementById('btn-next').disabled = currentPage >= totalPages;
 
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const slice = filteredQuestions.slice(start, start + PAGE_SIZE);
+
+  // Update Palette Sidebar
+  const palGrid = document.getElementById('question-palette-grid');
+  document.getElementById('palette-page-tag').textContent = slice.length ? `${start + 1}–${start + slice.length}` : '0';
+  let pOk = 0, pBad = 0, pUn = 0, pBm = 0;
+
+  palGrid.innerHTML = slice.map((item, idx) => {
+    const chosen = userState.answers[item.id];
+    const isBm = userState.bookmarks.includes(item.id);
+    if (isBm) pBm++;
+    let cls = 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700';
+    if (item.ans === '*') {
+      cls = 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 border-amber-300';
+    } else if (chosen !== undefined) {
+      if (chosen === item.ans) {
+        pOk++;
+        cls = 'bg-emerald-500 text-white border-emerald-500 font-bold';
+      } else {
+        pBad++;
+        cls = 'bg-rose-500 text-white border-rose-500 font-bold';
+      }
+    } else {
+      pUn++;
+    }
+    const ring = isBm ? 'ring-2 ring-amber-400' : '';
+    return `<button onclick="scrollToQuestionCard('${item.id}')" class="h-8 rounded-lg border text-[11px] font-mono ${cls} ${ring} transition hover:scale-105">${start + idx + 1}</button>`;
+  }).join('');
+
+  document.getElementById('pal-ok').textContent = pOk;
+  document.getElementById('pal-bad').textContent = pBad;
+  document.getElementById('pal-un').textContent = pUn;
+  document.getElementById('pal-bm').textContent = pBm;
+
   if (filteredQuestions.length === 0) {
     listEl.innerHTML = `<div class="p-8 text-center rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-500">No questions match the current filters.</div>`;
     return;
   }
-
-  const start = (currentPage - 1) * PAGE_SIZE;
-  const slice = filteredQuestions.slice(start, start + PAGE_SIZE);
 
   listEl.innerHTML = slice.map(item => {
     const chosen = userState.answers[item.id];
@@ -1611,12 +2341,13 @@ function renderPage() {
     }).join('');
 
     return `
-      <article class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 shadow-sm">
+      <article id="card-${item.id}" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 shadow-sm">
         <div class="flex items-center justify-between gap-2 flex-wrap text-[11px] text-slate-500 dark:text-slate-400 mb-2">
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="font-mono font-bold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/70 px-2 py-0.5 rounded-lg border border-sky-200/70 dark:border-sky-800/70">Q.${item.num}</span>
+            <span class="px-2 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 font-medium">${esc(item.examCategory)}</span>
             <span class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800">${esc(item.exam)}</span>
-            <span class="hidden sm:inline text-slate-400">• ${esc(item.chapter.split('.')[0])}</span>
+            <span class="hidden sm:inline text-slate-400">• ${esc(item.subject)} (Ch.${esc(item.chapter.split('.')[0])})</span>
           </div>
           <div class="flex items-center gap-2">
             ${statusPill}
@@ -1632,7 +2363,391 @@ function renderPage() {
   }).join('');
 }
 
-// Export Learner Progress JSON for sharing between Siddhant & Sayali
+// =========================================================================
+// VIEW 3: DETAILED PERFORMANCE ANALYTICS (CHARTS + RANK PREDICTOR + TABLE)
+// =========================================================================
+function syncAnalyticsDropdowns() {
+  const exSel = document.getElementById('ana-exam');
+  const prevEx = exSel.value || 'ALL';
+  const exams = [...new Set(BANK.map(q => q.examCategory))];
+  exSel.innerHTML = `<option value="ALL">All Exams</option>` + exams.map(e => `<option value="${esc(e)}">${esc(e)}</option>`).join('');
+  exSel.value = [...exSel.options].some(o => o.value === prevEx) ? prevEx : 'ALL';
+
+  const activeEx = exSel.value;
+  const exPool = activeEx === 'ALL' ? BANK : BANK.filter(q => q.examCategory === activeEx);
+  const subjSel = document.getElementById('ana-subject');
+  const prevSubj = subjSel.value || 'ALL';
+  const subjs = [...new Set(exPool.map(q => q.subject))];
+  subjSel.innerHTML = `<option value="ALL">All Subjects</option>` + subjs.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+  subjSel.value = [...subjSel.options].some(o => o.value === prevSubj) ? prevSubj : 'ALL';
+}
+
+function onAnalyticsScopeChange(changed) {
+  if (changed === 'exam') document.getElementById('ana-subject').value = 'ALL';
+  syncAnalyticsDropdowns();
+  renderAnalyticsView();
+  updateStats();
+}
+
+function setCutoffCat(cat) {
+  cutoffCat = cat;
+  renderAnalyticsView();
+}
+
+function estimateRankAndPercentile(score, maxMarks) {
+  const totalCohort = 4426;
+  if (maxMarks <= 0) return { rank: totalCohort, pct: 0 };
+  const ratio = Math.max(0, Math.min(1, score / maxMarks));
+  // Smooth S-curve cohort distribution centered around ~36% marks
+  const z = (ratio - 0.36) / 0.18;
+  const cdf = 1 / (1 + Math.exp(-1.7 * z));
+  const pct = Math.max(0.5, Math.min(99.95, cdf * 100));
+  const rank = Math.max(1, Math.round(totalCohort * (1 - pct / 100)));
+  return { rank, pct, totalCohort };
+}
+
+function renderAnalyticsView() {
+  const ex = document.getElementById('ana-exam').value || 'ALL';
+  const subj = document.getElementById('ana-subject').value || 'ALL';
+  const scopeItems = BANK.filter(q => (ex === 'ALL' || q.examCategory === ex) && (subj === 'ALL' || q.subject === subj));
+  const m = computeMetrics(scopeItems);
+
+  document.getElementById('ana-user-label').textContent = currentUser;
+
+  // Cutoff buttons styling
+  const cutoffRatios = { OPEN: 0.60, OBC: 0.56, EWS: 0.55, SC: 0.50, ST: 0.46 };
+  ['OPEN', 'OBC', 'EWS', 'SC', 'ST'].forEach(c => {
+    const b = document.getElementById(`cut-${c}`);
+    b.className = c === cutoffCat
+      ? 'px-2.5 py-1 rounded-lg font-semibold transition bg-sky-600 text-white'
+      : 'px-2.5 py-1 rounded-lg font-semibold transition bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+  });
+
+  // Overall KPI Tiles
+  const sim = estimateRankAndPercentile(m.netScore, m.maxMarks);
+  document.getElementById('kpi-rank').textContent = `${sim.rank.toLocaleString()} / ${sim.totalCohort.toLocaleString()}`;
+  document.getElementById('kpi-score').textContent = `${m.netScore.toFixed(1)} / ${m.maxMarks}`;
+  document.getElementById('kpi-attempted').textContent = `${m.attempted} / ${m.validTotal}`;
+  document.getElementById('kpi-accuracy').textContent = `${m.accuracy.toFixed(2)}%`;
+  document.getElementById('kpi-percentile').textContent = `${sim.pct.toFixed(1)}%`;
+
+  // Cutoff Margin Strip
+  const targetCutoff = +(m.maxMarks * cutoffRatios[cutoffCat]).toFixed(1);
+  const diff = +(m.netScore - targetCutoff).toFixed(2);
+  const cutEl = document.getElementById('cutoff-banner');
+  if (diff >= 0) {
+    cutEl.innerHTML = `<span class="px-2.5 py-1 rounded-full font-mono font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">+${diff.toFixed(2)}</span>
+      <span>You are <strong class="text-emerald-600 dark:text-emerald-400">${diff.toFixed(2)} marks above</strong> the estimated <strong>${cutoffCat}</strong> benchmark (${targetCutoff} / ${m.maxMarks}).</span>`;
+  } else {
+    cutEl.innerHTML = `<span class="px-2.5 py-1 rounded-full font-mono font-bold bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300">${diff.toFixed(2)}</span>
+      <span>You are <strong class="text-rose-600 dark:text-rose-400">${Math.abs(diff).toFixed(2)} marks below</strong> the estimated <strong>${cutoffCat}</strong> benchmark (${targetCutoff} / ${m.maxMarks}). Solve more chapters to push your net score up!</span>`;
+  }
+
+  // Interactive Rank Predictor Slider setup
+  const slider = document.getElementById('rank-predictor-slider');
+  const maxSlider = Math.max(10, Math.round(m.maxMarks));
+  slider.max = maxSlider;
+  slider.value = Math.max(0, Math.min(maxSlider, Math.round(m.netScore)));
+  onRankSliderMove(slider.value);
+
+  const ticksEl = document.getElementById('slider-ticks');
+  const step = maxSlider / 8;
+  ticksEl.innerHTML = Array.from({ length: 9 }, (_, i) => `<span>${Math.round(i * step)}</span>`).join('');
+
+  // Compare with Partner (Siddhant vs Sayali vs Topper vs Avg)
+  const sidState = loadUserState('Siddhant');
+  const sayState = loadUserState('Sayali');
+  loadUserState(currentUser);
+  const mSid = computeMetrics(scopeItems, sidState);
+  const mSay = computeMetrics(scopeItems, sayState);
+  const topperScore = +(m.maxMarks * 0.88).toFixed(1);
+  const avgScore = +(m.maxMarks * 0.36).toFixed(1);
+
+  const compareRows = [
+    { name: 'Siddhant' + (currentUser === 'Siddhant' ? ' (Active)' : ''), score: mSid.netScore, max: m.maxMarks, acc: mSid.accuracy, ok: mSid.correct, bad: mSid.wrong, comp: mSid.completion, highlight: currentUser === 'Siddhant' },
+    { name: 'Sayali' + (currentUser === 'Sayali' ? ' (Active)' : ''), score: mSay.netScore, max: m.maxMarks, acc: mSay.accuracy, ok: mSay.correct, bad: mSay.wrong, comp: mSay.completion, highlight: currentUser === 'Sayali' },
+    { name: 'Topper Benchmark (88%)', score: topperScore, max: m.maxMarks, acc: 94.0, ok: Math.round(m.validTotal * 0.90), bad: Math.round(m.validTotal * 0.04), comp: 94.0, highlight: false },
+    { name: 'Cohort Average (36%)', score: avgScore, max: m.maxMarks, acc: 64.5, ok: Math.round(m.validTotal * 0.22), bad: Math.round(m.validTotal * 0.12), comp: 34.0, highlight: false }
+  ];
+
+  document.getElementById('compare-table-body').innerHTML = compareRows.map(r => `
+    <tr class="${r.highlight ? 'bg-sky-50/60 dark:bg-sky-950/30 font-semibold' : ''}">
+      <td class="py-2.5 px-3">${esc(r.name)}</td>
+      <td class="py-2.5 px-3 font-mono text-purple-600 dark:text-purple-400">${r.score.toFixed(1)} <span class="text-slate-400">/ ${r.max}</span></td>
+      <td class="py-2.5 px-3 font-mono text-emerald-600 dark:text-emerald-400">${r.acc.toFixed(1)}%</td>
+      <td class="py-2.5 px-3 font-mono text-emerald-600 dark:text-emerald-400">${r.ok}</td>
+      <td class="py-2.5 px-3 font-mono text-rose-600 dark:text-rose-400">${r.bad}</td>
+      <td class="py-2.5 px-3 font-mono">${r.comp.toFixed(1)}%</td>
+    </tr>
+  `).join('');
+
+  // Sectional / Chapter-Wise Summary Table
+  const groupByChapter = subj !== 'ALL';
+  const groups = groupByChapter
+    ? [...new Set(scopeItems.map(q => q.chapter))].map(ch => ({ label: ch, subj, ch, items: scopeItems.filter(q => q.chapter === ch) }))
+    : [...new Set(scopeItems.map(q => q.subject))].map(sb => ({ label: sb, subj: sb, ch: 'ALL', items: scopeItems.filter(q => q.subject === sb) }));
+
+  document.getElementById('sectional-summary-body').innerHTML = groups.map(g => {
+    const gm = computeMetrics(g.items);
+    const exCat = g.items[0]?.examCategory || 'ALL';
+    return `
+      <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-950/50">
+        <td class="py-2.5 px-4 font-semibold">${esc(g.label)}</td>
+        <td class="py-2.5 px-3 font-mono">${gm.netScore.toFixed(1)} / ${gm.maxMarks}</td>
+        <td class="py-2.5 px-3 font-mono">${gm.attempted} / ${gm.validTotal}</td>
+        <td class="py-2.5 px-3 font-mono text-emerald-600 dark:text-emerald-400">${gm.accuracy.toFixed(1)}%</td>
+        <td class="py-2.5 px-3">
+          <div class="flex items-center gap-2">
+            <div class="w-20 h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+              <div class="bg-sky-500 h-full" style="width:${gm.completion.toFixed(0)}%"></div>
+            </div>
+            <span class="font-mono text-[11px]">${gm.completion.toFixed(0)}%</span>
+          </div>
+        </td>
+        <td class="py-2.5 px-4 text-right space-x-1.5 whitespace-nowrap">
+          <button onclick="startScopedPractice('${esc(exCat)}', '${esc(g.subj)}', '${esc(g.ch)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-sky-600 text-white">Solve</button>
+          <button onclick="openResetModal('${groupByChapter ? 'CHAPTER' : 'SUBJECT'}', '${esc(exCat)}', '${esc(g.subj)}', '${esc(g.ch)}')" ${gm.attempted === 0 ? 'disabled' : ''} class="px-2 py-1 rounded-lg text-[11px] text-rose-600 dark:text-rose-400 border border-slate-200 dark:border-slate-700 disabled:opacity-35">↺</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  renderCharts(m, groups);
+}
+
+function onRankSliderMove(val) {
+  const score = Number(val) || 0;
+  const slider = document.getElementById('rank-predictor-slider');
+  const maxM = Number(slider.max) || 100;
+  const pctFill = maxM > 0 ? Math.round((score / maxM) * 100) : 0;
+  slider.style.setProperty('--pct', `${pctFill}%`);
+
+  const sim = estimateRankAndPercentile(score, maxM);
+  document.getElementById('sim-marks').textContent = score;
+  document.getElementById('sim-rank').textContent = `#${sim.rank.toLocaleString()}`;
+  document.getElementById('sim-pct').textContent = `${sim.pct.toFixed(2)}%`;
+}
+
+function renderCharts(m, groups) {
+  if (typeof Chart === 'undefined') return;
+  const isDark = document.documentElement.classList.contains('dark');
+  const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(15,23,42,0.08)';
+  const textColor = isDark ? '#94a3b8' : '#475569';
+
+  // 1. Marks Distribution Curve
+  const maxM = Math.max(20, m.maxMarks);
+  const bucketCount = 10;
+  const bSize = maxM / bucketCount;
+  const labels = Array.from({ length: bucketCount }, (_, i) => `${Math.round(i * bSize)}–${Math.round((i + 1) * bSize)}`);
+  const weights = [410, 520, 690, 740, 580, 490, 420, 290, 120, 35];
+  const medianVal = +(maxM * 0.34).toFixed(1);
+  const avgVal = +(maxM * 0.38).toFixed(1);
+
+  document.getElementById('bell-you-tag').textContent = `You: ${m.netScore.toFixed(1)}`;
+  document.getElementById('leg-you').textContent = m.netScore.toFixed(1);
+  document.getElementById('leg-med').textContent = medianVal;
+  document.getElementById('leg-avg').textContent = avgVal;
+
+  const youBucketIdx = Math.max(0, Math.min(bucketCount - 1, Math.floor(Math.max(0, m.netScore) / bSize)));
+  const pointRadii = weights.map((_, i) => i === youBucketIdx ? 7 : 3.5);
+  const pointColors = weights.map((_, i) => i === youBucketIdx ? '#10b981' : '#0ea5e9');
+
+  if (marksChartInstance) marksChartInstance.destroy();
+  marksChartInstance = new Chart(document.getElementById('chart-marks-dist'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Aspirants',
+        data: weights,
+        borderColor: '#0ea5e9',
+        backgroundColor: 'rgba(14,165,233,0.12)',
+        fill: true,
+        tension: 0.42,
+        pointRadius: pointRadii,
+        pointBackgroundColor: pointColors
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: textColor, font: { size: 10 } } },
+        y: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 10 } } }
+      }
+    }
+  });
+
+  // 2. Question Distribution Grouped Bar Chart (Correct / Incorrect / Skipped)
+  const sliceGroups = groups.slice(0, 8);
+  const barLabels = sliceGroups.map(g => g.label.length > 20 ? g.label.slice(0, 19) + '…' : g.label);
+  const correctData = sliceGroups.map(g => computeMetrics(g.items).correct);
+  const wrongData = sliceGroups.map(g => computeMetrics(g.items).wrong);
+  const skipData = sliceGroups.map(g => computeMetrics(g.items).skipped);
+
+  if (qDistChartInstance) qDistChartInstance.destroy();
+  qDistChartInstance = new Chart(document.getElementById('chart-q-dist'), {
+    type: 'bar',
+    data: {
+      labels: barLabels,
+      datasets: [
+        { label: 'Correct', data: correctData, backgroundColor: '#10b981', borderRadius: 4 },
+        { label: 'Incorrect', data: wrongData, backgroundColor: '#ef4444', borderRadius: 4 },
+        { label: 'Skipped', data: skipData, backgroundColor: '#94a3b8', borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: textColor, font: { size: 11 } } } },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: textColor, font: { size: 10 } } },
+        y: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 10 } } }
+      }
+    }
+  });
+}
+
+// =========================================================================
+// GRANULAR RESET MANAGER (CHAPTER / SUBJECT / EXAM / ALL)
+// =========================================================================
+function openResetModal(presetScope = 'CHAPTER', presetExam = null, presetSubj = null, presetChap = null) {
+  document.getElementById('reset-user-name').textContent = currentUser;
+  document.getElementById('reset-user-name-2').textContent = currentUser;
+
+  // Auto-detect active context if opened from top header
+  if (presetExam === null) {
+    if (activeView === 'practice') {
+      presetExam = document.getElementById('filter-exam-cat')?.value || 'ALL';
+      presetSubj = document.getElementById('filter-subject')?.value || 'ALL';
+      presetChap = document.getElementById('filter-chapter')?.value || 'ALL';
+    } else if (activeView === 'analytics') {
+      presetExam = document.getElementById('ana-exam')?.value || 'ALL';
+      presetSubj = document.getElementById('ana-subject')?.value || 'ALL';
+      presetChap = 'ALL';
+    } else {
+      presetExam = libExam || 'ALL';
+      presetSubj = libSubject || 'ALL';
+      presetChap = 'ALL';
+    }
+  }
+
+  const scopeSel = document.getElementById('reset-scope');
+  scopeSel.value = presetScope || 'CHAPTER';
+
+  populateResetSelectors('init', presetExam, presetSubj, presetChap);
+  onResetScopeChange();
+
+  const m = document.getElementById('reset-modal');
+  m.classList.remove('hidden');
+  m.classList.add('flex');
+}
+
+function closeResetModal() {
+  const m = document.getElementById('reset-modal');
+  m.classList.add('hidden');
+  m.classList.remove('flex');
+}
+
+function populateResetSelectors(trigger, presetExam = 'ALL', presetSubj = 'ALL', presetChap = 'ALL') {
+  const exSel = document.getElementById('reset-exam-sel');
+  const subjSel = document.getElementById('reset-subj-sel');
+  const chapSel = document.getElementById('reset-chap-sel');
+
+  if (trigger === 'init') {
+    const exams = [...new Set(BANK.map(q => q.examCategory))];
+    exSel.innerHTML = `<option value="ALL">All Exams</option>` + exams.map(e => `<option value="${esc(e)}">${esc(e)}</option>`).join('');
+    exSel.value = [...exSel.options].some(o => o.value === presetExam) ? presetExam : 'ALL';
+  }
+
+  const activeEx = exSel.value;
+  const exPool = activeEx === 'ALL' ? BANK : BANK.filter(q => q.examCategory === activeEx);
+
+  if (trigger === 'init' || trigger === 'exam') {
+    const subjs = [...new Set(exPool.map(q => q.subject))];
+    subjSel.innerHTML = subjs.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+    if (trigger === 'init' && [...subjSel.options].some(o => o.value === presetSubj)) {
+      subjSel.value = presetSubj;
+    } else if (subjs.length > 0) {
+      subjSel.value = subjs[0];
+    }
+  }
+
+  const activeSubj = subjSel.value;
+  const subjPool = exPool.filter(q => q.subject === activeSubj);
+  const chaps = [...new Set(subjPool.map(q => q.chapter))];
+  chapSel.innerHTML = chaps.map(c => {
+    const m = computeMetrics(subjPool.filter(q => q.chapter === c));
+    return `<option value="${esc(c)}">${esc(c)} (${m.attempted}/${m.validTotal} solved)</option>`;
+  }).join('');
+  if (trigger === 'init' && [...chapSel.options].some(o => o.value === presetChap)) {
+    chapSel.value = presetChap;
+  } else if (chaps.length > 0) {
+    chapSel.value = chaps[0];
+  }
+
+  updateResetImpactPreview();
+}
+
+function onResetScopeChange() {
+  const scope = document.getElementById('reset-scope').value;
+  document.getElementById('reset-exam-wrap').classList.toggle('hidden', scope === 'ALL');
+  document.getElementById('reset-subj-wrap').classList.toggle('hidden', scope === 'ALL' || scope === 'EXAM');
+  document.getElementById('reset-chap-wrap').classList.toggle('hidden', scope !== 'CHAPTER');
+  updateResetImpactPreview();
+}
+
+function getTargetResetQuestions() {
+  const scope = document.getElementById('reset-scope').value;
+  const ex = document.getElementById('reset-exam-sel').value;
+  const subj = document.getElementById('reset-subj-sel').value;
+  const chap = document.getElementById('reset-chap-sel').value;
+
+  if (scope === 'ALL') return BANK;
+  if (scope === 'EXAM') return ex === 'ALL' ? BANK : BANK.filter(q => q.examCategory === ex);
+  if (scope === 'SUBJECT') return BANK.filter(q => (ex === 'ALL' || q.examCategory === ex) && q.subject === subj);
+  return BANK.filter(q => (ex === 'ALL' || q.examCategory === ex) && q.subject === subj && q.chapter === chap);
+}
+
+function updateResetImpactPreview() {
+  const targetQs = getTargetResetQuestions();
+  let solvedInScope = 0;
+  for (const q of targetQs) {
+    if (userState.answers[q.id] !== undefined) solvedInScope++;
+  }
+  document.getElementById('reset-impact-preview').textContent =
+    `This will clear ${solvedInScope} solved answer(s) out of ${targetQs.length} question(s) for ${currentUser}.`;
+}
+
+function confirmScopedReset() {
+  const targetQs = getTargetResetQuestions();
+  const keepBookmarks = document.getElementById('reset-keep-bookmarks').checked;
+  const targetIds = new Set(targetQs.map(q => q.id));
+
+  let clearedCount = 0;
+  for (const id of targetIds) {
+    if (userState.answers[id] !== undefined) clearedCount++;
+    delete userState.answers[id];
+    delete userState.eliminated[id];
+  }
+  if (!keepBookmarks) {
+    userState.bookmarks = userState.bookmarks.filter(id => !targetIds.has(id));
+  }
+  if (userState.lastContext && targetQs.some(q => q.chapter === userState.lastContext.chapter && q.subject === userState.lastContext.subject)) {
+    userState.lastContext = null;
+  }
+
+  localStorage.setItem(storageKey(currentUser), JSON.stringify(userState));
+  if (window.__pyqCloudPush) window.__pyqCloudPush(true);
+  closeResetModal();
+  refreshAllViews(false);
+  showToast(`Cleared ${clearedCount} answer(s) for ${currentUser}`);
+}
+
+// =========================================================================
+// EXPORT / IMPORT / UPLOAD PYQ MODAL
+// =========================================================================
 function exportProgress() {
   const payload = {
     app: "MPSC_PYQ_BANK",
@@ -1643,13 +2758,12 @@ function exportProgress() {
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `MPSC_${currentUser}_Progress_${new Date().toISOString().slice(0,10)}.json`;
+  a.download = `StudyFlow_${currentUser}_Progress_${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   URL.revokeObjectURL(a.href);
   showToast(`Exported ${currentUser}'s progress`);
 }
 
-// Import Learner Progress JSON
 function importProgress(ev) {
   const file = ev.target.files[0];
   if (!file) return;
@@ -1663,8 +2777,7 @@ function importProgress(ev) {
       userState.eliminated = { ...userState.eliminated, ...(incoming.eliminated || {}) };
       userState.bookmarks = [...new Set([...userState.bookmarks, ...(incoming.bookmarks || [])])];
       saveUserState();
-      updateStats();
-      applyFilters(false);
+      refreshAllViews(false);
       showToast(`Merged progress into ${currentUser}`);
     } catch (err) {
       showToast('Invalid progress JSON file');
@@ -1674,10 +2787,27 @@ function importProgress(ev) {
   reader.readAsText(file);
 }
 
-// Append Future Subject JSON files (e.g. Geography, Polity, Economics) into active session
-function importExternalBank(ev) {
-  const files = Array.from(ev.target.files || []);
-  if (!files.length) return;
+function openUploadModal() {
+  const m = document.getElementById('upload-modal');
+  m.classList.remove('hidden');
+  m.classList.add('flex');
+}
+
+function closeUploadModal() {
+  const m = document.getElementById('upload-modal');
+  m.classList.add('hidden');
+  m.classList.remove('flex');
+}
+
+function processJsonUpload() {
+  const files = Array.from(document.getElementById('up-files').files || []);
+  if (!files.length) {
+    showToast('Select at least one .json file');
+    return;
+  }
+  const chosenExam = document.getElementById('up-exam-custom').value.trim() || 'MPSC';
+  const overrideSubj = document.getElementById('up-subject-override').value.trim();
+
   let added = 0, done = 0;
   const existingIds = new Set(BANK.map(q => q.id));
 
@@ -1688,15 +2818,17 @@ function importExternalBank(ev) {
         const arr = JSON.parse(reader.result);
         const list = Array.isArray(arr) ? arr : (arr.questions || []);
         const defaultSubj = file.name.replace(/\.json$/i, '').replace(/[_-]+/g, ' ');
-        list.forEach(item => {
-          if (item && item.id && !existingIds.has(item.id)) {
-            existingIds.add(item.id);
+        list.forEach((item, idx) => {
+          const qId = item.id || `${chosenExam.replace(/\s+/g, '_')}_${Date.now()}_${idx}`;
+          if (item && !existingIds.has(qId)) {
+            existingIds.add(qId);
             BANK.push({
-              id: item.id,
-              subject: item.subject || defaultSubj,
+              id: qId,
+              examCategory: chosenExam,
+              subject: overrideSubj || item.subject || defaultSubj,
               chapter: item.chapter || 'General',
-              num: item.num || 0,
-              exam: item.exam || '',
+              num: item.num || (idx + 1),
+              exam: item.exam || chosenExam,
               q: item.q || '',
               statements: Array.isArray(item.statements) ? item.statements : [],
               options: item.options || {},
@@ -1709,37 +2841,14 @@ function importExternalBank(ev) {
       done++;
       if (done === files.length) {
         saveExtraBank();
-        rebuildDropdowns();
-        updateStats();
-        applyFilters(false);
-        showToast(`Loaded +${added} new questions`);
+        closeUploadModal();
+        document.getElementById('up-files').value = '';
+        refreshAllViews(false);
+        showToast(`Added +${added} Qs under ${chosenExam}`);
       }
     };
     reader.readAsText(file);
   });
-  ev.target.value = '';
-}
-
-function openResetModal() {
-  document.getElementById('reset-user-name').textContent = currentUser;
-  const m = document.getElementById('reset-modal');
-  m.classList.remove('hidden');
-  m.classList.add('flex');
-}
-
-function closeResetModal() {
-  const m = document.getElementById('reset-modal');
-  m.classList.add('hidden');
-  m.classList.remove('flex');
-}
-
-function confirmReset() {
-  userState = { answers: {}, eliminated: {}, bookmarks: [] };
-  saveUserState();
-  updateStats();
-  applyFilters(false);
-  closeResetModal();
-  showToast(`Reset ${currentUser}'s progress`);
 }
 
 window.addEventListener('DOMContentLoaded', () => {
@@ -1749,30 +2858,38 @@ window.addEventListener('DOMContentLoaded', () => {
   loadUserState();
   updateUserButtons();
   loadSavedExtraBank();
-  rebuildDropdowns();
   updateStats();
-  applyFilters(true);
+  switchView('library');
 });
 </script>
+
 <script>
-// Auto-load optional subject JSON files when hosted in pyq-bank/ (gracefully skips missing files)
+// Auto-load optional subject JSON files when hosted on GitHub Pages / HTTP server
 (async function autoLoadSubjectBanks() {
-  const extraFiles = ["mh_geography.json", "polity.json", "economics.json"];
+  const extraFiles = [
+    { file: "mh_geography.json", examCategory: "MPSC" },
+    { file: "polity.json", examCategory: "MPSC" },
+    { file: "economics.json", examCategory: "MPSC" },
+    { file: "upsc_ese.json", examCategory: "UPSC ESE" },
+    { file: "ssc_je.json", examCategory: "SSC" },
+    { file: "rrb_je.json", examCategory: "RRB" }
+  ];
   const existingIds = new Set(BANK.map(q => q.id));
   let added = 0;
 
-  for (const file of extraFiles) {
+  for (const entry of extraFiles) {
     try {
-      const res = await fetch(`./${file}`, { cache: "no-store" });
+      const res = await fetch(`./${entry.file}`, { cache: "no-store" });
       if (!res.ok) continue;
       const arr = await res.json();
       const list = Array.isArray(arr) ? arr : (arr.questions || []);
-      const defaultSubj = file.replace(/\.json$/i, "").replace(/[_-]+/g, " ");
+      const defaultSubj = entry.file.replace(/\.json$/i, "").replace(/[_-]+/g, " ");
       for (const item of list) {
         if (item && item.id && !existingIds.has(item.id)) {
           existingIds.add(item.id);
           BANK.push({
             id: item.id,
+            examCategory: item.examCategory || entry.examCategory,
             subject: item.subject || defaultSubj,
             chapter: item.chapter || "General",
             num: item.num || 0,
@@ -1789,9 +2906,7 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 
   if (added > 0) {
-    rebuildDropdowns();
-    updateStats();
-    applyFilters(false);
+    refreshAllViews(false);
   }
 })();
 </script>
@@ -1871,10 +2986,10 @@ window.addEventListener('DOMContentLoaded', () => {
   function refreshActiveViewFromStorage() {
     if (typeof loadUserState === "function") loadUserState();
     if (typeof updateStats === "function") updateStats();
-    if (typeof applyFilters === "function") applyFilters(false);
+    if (typeof refreshAllViews === "function") refreshAllViews(false);
   }
 
-  async function pushAllProfilesToCloud() {
+  async function pushAllProfilesToCloud(overwrite = false) {
     if (!userDocRef || isApplyingCloud) return;
     const payload = {
       siddhant: readLocalProfile("siddhant"),
@@ -1883,7 +2998,11 @@ window.addEventListener('DOMContentLoaded', () => {
     };
     try {
       setCloudStatus("Syncing...", "text-sky-500");
-      await setDoc(userDocRef, { pyqProgress: payload }, { merge: true });
+      if (overwrite) {
+        await setDoc(userDocRef, { pyqProgress: payload });
+      } else {
+        await setDoc(userDocRef, { pyqProgress: payload }, { merge: true });
+      }
       cloudCache = { siddhant: payload.siddhant, sayali: payload.sayali };
       setCloudStatus("Cloud synced", "text-emerald-600 dark:text-emerald-400");
     } catch (err) {
@@ -1931,12 +3050,17 @@ window.addEventListener('DOMContentLoaded', () => {
       onSnapshot(userDocRef, (docSnap) => {
         if (!docSnap.exists() || !docSnap.data().pyqProgress) return;
         const latest = docSnap.data().pyqProgress;
+        if (docSnap.metadata.hasPendingWrites) return;
         isApplyingCloud = true;
         for (const profKey of PROFILES) {
           if (latest[profKey]) {
-            const merged = mergeProfiles(latest[profKey], readLocalProfile(profKey));
-            writeLocalProfile(profKey, merged);
-            cloudCache[profKey] = merged;
+            const cleanRemote = {
+              answers: latest[profKey].answers || {},
+              eliminated: latest[profKey].eliminated || {},
+              bookmarks: Array.isArray(latest[profKey].bookmarks) ? latest[profKey].bookmarks : []
+            };
+            writeLocalProfile(profKey, cleanRemote);
+            cloudCache[profKey] = cleanRemote;
           }
         }
         refreshActiveViewFromStorage();
