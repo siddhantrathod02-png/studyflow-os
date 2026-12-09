@@ -1324,6 +1324,38 @@ function saveUserState() {
   } catch (e) {}
 }
 
+const EXTRA_BANK_KEY = 'mpsc_pyq_extra_bank_v1';
+
+function saveExtraBank() {
+  try {
+    const extraOnly = BANK.filter(q => !q.id.startsWith('MH_'));
+    localStorage.setItem(EXTRA_BANK_KEY, JSON.stringify(extraOnly));
+  } catch (e) {
+    console.warn('Could not persist extra bank to localStorage:', e);
+  }
+}
+
+function loadSavedExtraBank() {
+  try {
+    const raw = localStorage.getItem(EXTRA_BANK_KEY);
+    if (!raw) return 0;
+    const saved = JSON.parse(raw);
+    if (!Array.isArray(saved) || !saved.length) return 0;
+    const existingIds = new Set(BANK.map(q => q.id));
+    let added = 0;
+    for (const item of saved) {
+      if (item && item.id && !existingIds.has(item.id)) {
+        existingIds.add(item.id);
+        BANK.push(item);
+        added++;
+      }
+    }
+    return added;
+  } catch (e) {
+    return 0;
+  }
+}
+  
 function switchUser(user) {
   currentUser = user;
   localStorage.setItem('mpsc_active_user', user);
@@ -1676,6 +1708,7 @@ function importExternalBank(ev) {
       } catch (e) {}
       done++;
       if (done === files.length) {
+        saveExtraBank();
         rebuildDropdowns();
         updateStats();
         applyFilters(false);
@@ -1715,6 +1748,7 @@ window.addEventListener('DOMContentLoaded', () => {
   }
   loadUserState();
   updateUserButtons();
+  loadSavedExtraBank();
   rebuildDropdowns();
   updateStats();
   applyFilters(true);
